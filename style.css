@@ -1,0 +1,19 @@
+html {
+  scroll-behavior: smooth;
+}
+
+.prayer-active {
+  background-color: #f59e0b !important; /* amber-500 */
+  color: #0f172a !important; /* slate-900 */
+  border-color: #fde68a !important;
+  transform: translateY(-2px);
+}
+
+.prayer-active .prayer-label {
+  color: #1e293b !important;
+}
+@media print {
+  body * { visibility: hidden; }
+  #laporanKasBox, #laporanKasBox * { visibility: visible; }
+  #laporanKasBox { position: absolute; top: 0; left: 0; right: 0; display: block !important; }
+}

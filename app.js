@@ -1,0 +1,744 @@
+// =========================================================================
+// KONFIGURASI AWAL & STATE APLIKASI
+// =========================================================================
+const STORAGE_KEY = "dkm_app_state_v2";
+
+const DEFAULT_STATE = {
+  role: null, // 'admin' | 'jamaah' | null
+  masjidName: "Masjid Nurul Yaqin PT STEP",
+  city: "Bekasi",
+  country: "Indonesia",
+  prayerOffsetMin: 0,
+  kas: [
+    { id: 1, tanggal: "2026-11-20", jenis: "pemasukan", keterangan: "Infak Sholat Jumat", nominal: 3400000 },
+    { id: 2, tanggal: "2026-11-18", jenis: "pengeluaran", keterangan: "Pembayaran Listrik & Air", nominal: 850000 },
+    { id: 3, tanggal: "2026-11-15", jenis: "pemasukan", keterangan: "Donasi Operasional Jama'ah", nominal: 2100000 }
+  ],
+  jumat: [
+    { id: 1, tanggal: "2026-11-27", khotib: "Ust. Ahmad Fauzi", imam: "Ust. Ahmad Fauzi", muadzin: "Bpk. Ridwan Kamil" },
+    { id: 2, tanggal: "2026-12-04", khotib: "Ust. Hasan Basri", imam: "Ust. Hasan Basri", muadzin: "Sdr. Dimas Pratama" }
+  ],
+  pengumuman: [
+    {
+      id: 1,
+      judul: "Kerja Bakti Persiapan Area Masjid",
+      kategori: "Penting",
+      tanggal: "2026-11-22",
+      isi: "Diharapkan seluruh jama'ah dan pemuda masjid dapat hadir pada hari Ahad pukul 07.30 WIB untuk membersihkan halaman, tempat wudhu, dan selasar masjid."
+    },
+    {
+      id: 2,
+      judul: "Kajian Rutin Ba'da Maghrib",
+      kategori: "Kajian",
+      tanggal: "2026-11-21",
+      isi: "Kajian kitab Riyadhus Shalihin bersama Ustadz pembina dilaksanakan setiap Kamis malam ba'da Maghrib di ruang utama masjid. Terbuka untuk umum."
+    },
+    {
+      id: 3,
+      judul: "Pendataan Penerima Santunan Sosial",
+      kategori: "Sosial",
+      tanggal: "2026-11-19",
+      isi: "Bagi warga sekitar yang mengetahui keluarga dhuafa atau yatim piatu di lingkungan RW setempat, silakan melapor ke sekretariat DKM."
+    }
+  ]
+};
+
+let state = loadState();
+let todayTimings = null;
+let countdownInterval = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : structuredClone(DEFAULT_STATE);
+  } catch {
+    return structuredClone(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getTodayLocalISO() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function formatRupiah(num) {
+  return "Rp " + Number(num || 0).toLocaleString("id-ID");
+}
+
+function formatTanggalIndo(dateStr) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+}
+
+// =========================================================================
+// KONEKSI SUPABASE ONLINE
+// =========================================================================
+const SUPABASE_URL = "https://apdauutifcvjoxthxbob.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_wMCJtEYOrCHipDDbCets2w_-sYEdztu";
+
+const supabaseClient =
+  window.supabase &&
+  SUPABASE_URL.startsWith("https://") &&
+  !SUPABASE_URL.includes("YOUR-PROJECT-REF")
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+function isCloudReady() {
+  return Boolean(supabaseClient);
+}
+
+// Ambil seluruh data utama dari Supabase (fallback ke cache lokal jika offline/gagal)
+async function syncOnlineData() {
+  if (!isCloudReady()) {
+    renderKas();
+    renderJumat();
+    renderPengumuman();
+    return;
+  }
+
+  try {
+    const [kasRes, jumatRes, pengumumanRes] = await Promise.all([
+      supabaseClient.from("kas_masjid").select("*").order("tanggal", { ascending: false }).order("id", { ascending: false }),
+      supabaseClient.from("jadwal_jumat").select("*").order("tanggal", { ascending: true }),
+      supabaseClient.from("pengumuman_takmir").select("*").order("tanggal", { ascending: false }).order("id", { ascending: false })
+    ]);
+
+    if (!kasRes.error && Array.isArray(kasRes.data)) {
+      state.kas = kasRes.data;
+    }
+    if (!jumatRes.error && Array.isArray(jumatRes.data)) {
+      state.jumat = jumatRes.data;
+    }
+    if (!pengumumanRes.error && Array.isArray(pengumumanRes.data)) {
+      state.pengumuman = pengumumanRes.data;
+    }
+
+    saveState();
+  } catch (err) {
+    console.warn("Gagal sinkronisasi Supabase, memakai cache lokal:", err);
+  }
+
+  renderKas();
+  renderJumat();
+  renderPengumuman();
+}
+
+// --- OPERASI SUPABASE: KAS MASJID ---
+async function addKasOnline(payload) {
+  if (!isCloudReady()) {
+    state.kas.unshift({ id: Date.now(), ...payload });
+    return true;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("kas_masjid")
+    .insert([payload])
+    .select()
+    .single();
+
+  if (error) {
+    alert("Gagal menyimpan transaksi kas ke server: " + error.message);
+    return false;
+  }
+
+  state.kas.unshift(data);
+  return true;
+}
+
+// --- OPERASI SUPABASE: JADWAL JUMAT ---
+async function addJumatOnline(payload) {
+  if (!isCloudReady()) {
+    state.jumat.push({ id: Date.now(), ...payload });
+    state.jumat.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+    saveState();
+    renderJumat();
+    return true;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("jadwal_jumat")
+    .insert([payload])
+    .select()
+    .single();
+
+  if (error) {
+    alert("Gagal menyimpan jadwal Jumat ke server: " + error.message);
+    return false;
+  }
+
+  state.jumat.push(data);
+  state.jumat.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  saveState();
+  renderJumat();
+  return true;
+}
+
+async function deleteJumatOnline(id) {
+  if (isCloudReady()) {
+    const { error } = await supabaseClient.from("jadwal_jumat").delete().eq("id", id);
+    if (error) {
+      alert("Gagal menghapus jadwal Jumat di server: " + error.message);
+      return false;
+    }
+  }
+
+  state.jumat = state.jumat.filter((j) => j.id !== id);
+  saveState();
+  renderJumat();
+  return true;
+}
+
+// --- OPERASI SUPABASE: PENGUMUMAN TAKMIR ---
+async function addPengumumanOnline(payload) {
+  if (!isCloudReady()) {
+    state.pengumuman.unshift({ id: Date.now(), ...payload });
+    saveState();
+    renderPengumuman();
+    return true;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("pengumuman_takmir")
+    .insert([payload])
+    .select()
+    .single();
+
+  if (error) {
+    alert("Gagal menerbitkan pengumuman ke server: " + error.message);
+    return false;
+  }
+
+  state.pengumuman.unshift(data);
+  saveState();
+  renderPengumuman();
+  return true;
+}
+
+async function deletePengumumanOnline(id) {
+  if (isCloudReady()) {
+    const { error } = await supabaseClient.from("pengumuman_takmir").delete().eq("id", id);
+    if (error) {
+      alert("Gagal menghapus pengumuman di server: " + error.message);
+      return false;
+    }
+  }
+
+  state.pengumuman = state.pengumuman.filter((p) => p.id !== id);
+  saveState();
+  renderPengumuman();
+  return true;
+}
+
+// =========================================================================
+// AUTENTIKASI & PERAN (ADMIN VS JAMAAH)
+// =========================================================================
+function switchLoginTab(tab) {
+  const jamaahTab = document.getElementById("tab-jamaah");
+  const adminTab = document.getElementById("tab-admin");
+  const jamaahPanel = document.getElementById("jamaah-login-panel");
+  const adminPanel = document.getElementById("admin-login-panel");
+
+  if (tab === "jamaah") {
+    jamaahTab.className = "py-2.5 text-sm font-semibold rounded-lg bg-emerald-700 text-white shadow transition";
+    adminTab.className = "py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+    jamaahPanel.classList.remove("hidden");
+    adminPanel.classList.add("hidden");
+  } else {
+    adminTab.className = "py-2.5 text-sm font-semibold rounded-lg bg-slate-900 text-white shadow transition";
+    jamaahTab.className = "py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+    adminPanel.classList.remove("hidden");
+    jamaahPanel.classList.add("hidden");
+  }
+}
+
+function loginAsJamaah() {
+  state.role = "jamaah";
+  saveState();
+  showApp();
+}
+
+function handleAdminLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById("admin-username").value.trim();
+  const password = document.getElementById("admin-password").value;
+  const errEl = document.getElementById("login-error");
+
+  if (username === "admin" && password === "dkm123") {
+    errEl.classList.add("hidden");
+    state.role = "admin";
+    saveState();
+    showApp();
+  } else {
+    errEl.textContent = "Username atau password admin tidak sesuai.";
+    errEl.classList.remove("hidden");
+  }
+}
+
+function logout() {
+  state.role = null;
+  saveState();
+  if (countdownInterval) clearInterval(countdownInterval);
+  document.getElementById("app-view").classList.add("hidden");
+  document.getElementById("login-view").classList.remove("hidden");
+}
+
+function showApp() {
+  document.getElementById("login-view").classList.add("hidden");
+  document.getElementById("app-view").classList.remove("hidden");
+
+  const isAdmin = state.role === "admin";
+  const badge = document.getElementById("role-badge");
+  badge.textContent = isAdmin ? "Admin Takmir" : "Jama'ah";
+  badge.className = isAdmin
+    ? "text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-400 text-slate-950"
+    : "text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100";
+
+  document.querySelectorAll("[data-admin-only]").forEach((el) => {
+    if (el.tagName === "FORM") {
+      el.classList.add("hidden");
+    } else {
+      el.classList.toggle("hidden", !isAdmin);
+    }
+  });
+
+  document.getElementById("header-masjid-name").textContent = state.masjidName;
+  document.getElementById("header-date").textContent = new Date().toLocaleDateString("id-ID", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  });
+
+  document.getElementById("input-city").value = state.city;
+  document.getElementById("input-country").value = state.country;
+  document.getElementById("input-offset").value = state.prayerOffsetMin;
+
+  const kasTgl = document.getElementById("kas-tanggal");
+  if (kasTgl) kasTgl.value = getTodayLocalISO();
+
+  renderKas();
+  renderJumat();
+  renderPengumuman();
+  fetchPrayerTimes();
+  syncOnlineData();
+}
+
+function toggleForm(formId) {
+  if (state.role !== "admin") return;
+  document.getElementById(formId).classList.toggle("hidden");
+}
+
+// =========================================================================
+// 1. JADWAL SHOLAT OTOMATIS & HITUNG MUNDUR
+// =========================================================================
+function applyOffsetToTime(hhmm, offsetMin) {
+  const clean = (hhmm || "00:00").split(" ")[0];
+  const [h, m] = clean.split(":").map(Number);
+  const totalMins = ((h * 60 + m + Number(offsetMin || 0)) % 1440 + 1440) % 1440;
+  const nh = String(Math.floor(totalMins / 60)).padStart(2, "0");
+  const nm = String(totalMins % 60).padStart(2, "0");
+  return `${nh}:${nm}`;
+}
+
+async function fetchPrayerTimes() {
+  document.getElementById("sholat-city-label").textContent = `${state.city}, ${state.country}`;
+  const fallback = { Fajr: "04:08", Dhuhr: "11:45", Asr: "15:08", Maghrib: "17:55", Isha: "19:08" };
+
+  try {
+    const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=20`;
+    const res = await fetch(url);
+    const data = await res.json();
+    todayTimings = data?.data?.timings || fallback;
+  } catch {
+    todayTimings = fallback;
+  }
+
+  renderPrayerCards();
+  startCountdown();
+}
+
+function renderPrayerCards() {
+  const list = [
+    { key: "Fajr", label: "SUBUH" },
+    { key: "Dhuhr", label: "DZUHUR" },
+    { key: "Asr", label: "ASHAR" },
+    { key: "Maghrib", label: "MAGHRIB" },
+    { key: "Isha", label: "ISYA" }
+  ];
+
+  const container = document.getElementById("prayer-cards");
+  container.innerHTML = list
+    .map((p) => {
+      const timeStr = applyOffsetToTime(todayTimings[p.key], state.prayerOffsetMin);
+      return `
+        <div id="card-${p.key}" class="bg-white/10 border border-white/15 rounded-xl p-3 text-center transition">
+          <div class="prayer-label text-[11px] font-bold tracking-wider text-emerald-200">${p.label}</div>
+          <div class="text-xl font-extrabold mt-0.5 font-mono">${timeStr}</div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function startCountdown() {
+  if (countdownInterval) clearInterval(countdownInterval);
+
+  const prayers = [
+    { key: "Fajr", name: "Subuh" },
+    { key: "Dhuhr", name: "Dzuhur" },
+    { key: "Asr", name: "Ashar" },
+    { key: "Maghrib", name: "Maghrib" },
+    { key: "Isha", name: "Isya" }
+  ];
+
+  const tick = () => {
+    if (!todayTimings) return;
+    const now = new Date();
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+    let targetPrayer = null;
+    let targetSec = null;
+
+    for (const p of prayers) {
+      const [h, m] = applyOffsetToTime(todayTimings[p.key], state.prayerOffsetMin).split(":").map(Number);
+      const pSec = h * 3600 + m * 60;
+      if (pSec > nowSec) {
+        targetPrayer = p;
+        targetSec = pSec;
+        break;
+      }
+    }
+
+    if (!targetPrayer) {
+      targetPrayer = prayers[0];
+      const [h, m] = applyOffsetToTime(todayTimings.Fajr, state.prayerOffsetMin).split(":").map(Number);
+      targetSec = h * 3600 + m * 60 + 86400;
+    }
+
+    document.querySelectorAll("#prayer-cards > div").forEach((el) => el.classList.remove("prayer-active"));
+    const activeCard = document.getElementById(`card-${targetPrayer.key}`);
+    if (activeCard) activeCard.classList.add("prayer-active");
+
+    const diff = Math.max(0, targetSec - nowSec);
+    const hh = String(Math.floor(diff / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+    const ss = String(diff % 60).padStart(2, "0");
+
+    document.getElementById("next-prayer-name").textContent = targetPrayer.name;
+    document.getElementById("countdown-timer").textContent = `${hh}:${mm}:${ss}`;
+  };
+
+  tick();
+  countdownInterval = setInterval(tick, 1000);
+}
+
+function savePrayerSettings(e) {
+  e.preventDefault();
+  if (state.role !== "admin") return;
+  state.city = document.getElementById("input-city").value.trim() || "Bekasi";
+  state.country = document.getElementById("input-country").value.trim() || "Indonesia";
+  state.prayerOffsetMin = Number(document.getElementById("input-offset").value || 0);
+  saveState();
+  fetchPrayerTimes();
+}
+
+// =========================================================================
+// 2. INFORMASI KAS MASJID
+// =========================================================================
+function renderKas() {
+  const pemasukan = state.kas
+    .filter((t) => t.jenis === "pemasukan")
+    .reduce((acc, t) => acc + Number(t.nominal), 0);
+  const pengeluaran = state.kas
+    .filter((t) => t.jenis === "pengeluaran")
+    .reduce((acc, t) => acc + Number(t.nominal), 0);
+  const saldo = pemasukan - pengeluaran;
+
+  document.getElementById("kas-saldo").textContent = formatRupiah(saldo);
+  document.getElementById("kas-pemasukan").textContent = formatRupiah(pemasukan);
+  document.getElementById("kas-pengeluaran").textContent = formatRupiah(pengeluaran);
+
+  const listEl = document.getElementById("kas-list");
+  if (!state.kas.length) {
+    listEl.innerHTML = `<li class="py-4 text-center text-sm text-slate-400">Belum ada transaksi kas.</li>`;
+    return;
+  }
+
+  const isAdmin = state.role === "admin";
+  listEl.innerHTML = state.kas
+    .map((t) => {
+      const isIn = t.jenis === "pemasukan";
+      return `
+        <li class="py-2.5 flex items-center justify-between gap-2 text-sm">
+          <div>
+            <p class="font-semibold text-slate-800">${t.keterangan}</p>
+            <p class="text-xs text-slate-400">${t.tanggal}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold whitespace-nowrap ${isIn ? "text-emerald-600" : "text-rose-600"}">
+              ${isIn ? "+" : "-"} ${formatRupiah(t.nominal)}
+            </span>
+            ${isAdmin ? `<button type="button" onclick="deleteKas(${t.id})" class="text-xs bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold px-2 py-1 rounded-lg shrink-0">🗑️ Hapus</button>` : ""}
+          </div>
+        </li>
+      `;
+    })
+    .join("");
+}
+
+async function addKasTransaction(e) {
+  e.preventDefault();
+  if (state.role !== "admin") return;
+
+  const jenis = document.getElementById("kas-jenis").value;
+  const nominal = Number(document.getElementById("kas-nominal").value);
+  const keterangan = document.getElementById("kas-keterangan").value.trim();
+  const tanggalInput = document.getElementById("kas-tanggal")?.value || getTodayLocalISO();
+
+  if (!nominal || nominal <= 0 || !keterangan || !tanggalInput) {
+    return alert("Lengkapi tanggal, nominal & keterangan!");
+  }
+
+  const ok = await addKasOnline({
+    tanggal: tanggalInput,
+    jenis,
+    keterangan,
+    nominal
+  });
+
+  if (!ok) return;
+
+  state.kas.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  saveState();
+  renderKas();
+
+  e.target.reset();
+  const kasTgl = document.getElementById("kas-tanggal");
+  if (kasTgl) kasTgl.value = getTodayLocalISO();
+  e.target.classList.add("hidden");
+}
+
+async function deleteKas(id) {
+  if (state.role !== "admin") return;
+  if (!confirm("Yakin mau hapus transaksi kas ini? Saldo akan dihitung ulang otomatis.")) return;
+
+  if (isCloudReady()) {
+    const { error } = await supabaseClient.from("kas_masjid").delete().eq("id", id);
+    if (error) {
+      alert("Gagal menghapus transaksi kas di server: " + error.message);
+      return;
+    }
+  }
+
+  state.kas = state.kas.filter((t) => t.id !== id);
+  saveState();
+  renderKas();
+}
+
+async function deleteSemuaKas() {
+  if (state.role !== "admin") return;
+  if (!confirm("Yakin hapus SEMUA riwayat kas? Ini tidak bisa dibatalkan!")) return;
+
+  if (isCloudReady()) {
+    const { error } = await supabaseClient.from("kas_masjid").delete().not("id", "is", null);
+    if (error) {
+      alert("Gagal menghapus semua kas di server: " + error.message);
+      return;
+    }
+  }
+
+  state.kas = [];
+  saveState();
+  renderKas();
+}
+
+function downloadKasPDF() {
+  const pemasukan = state.kas.filter((t) => t.jenis === "pemasukan").reduce((a, t) => a + Number(t.nominal), 0);
+  const pengeluaran = state.kas.filter((t) => t.jenis === "pengeluaran").reduce((a, t) => a + Number(t.nominal), 0);
+  const saldo = pemasukan - pengeluaran;
+
+  const rows = state.kas
+    .map(
+      (t) => `
+    <tr style="border-bottom:1px solid #eee">
+      <td style="padding:8px">${formatTanggalIndo(t.tanggal)}</td>
+      <td style="padding:8px">${t.keterangan}</td>
+      <td style="padding:8px;text-align:right;color:${t.jenis === "pemasukan" ? "green" : "red"}">${t.jenis === "pemasukan" ? "+" : "-"} ${formatRupiah(t.nominal)}</td>
+    </tr>
+  `
+    )
+    .join("");
+
+  document.getElementById("laporanKasTanggal").textContent =
+    "Tanggal Cetak: " +
+    new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  document.getElementById("laporanKasIsi").innerHTML = `
+    <p><b>Total Pemasukan:</b> ${formatRupiah(pemasukan)}</p>
+    <p><b>Total Pengeluaran:</b> ${formatRupiah(pengeluaran)}</p>
+    <p style="font-size:18px;margin:10px 0"><b>Saldo Akhir: ${formatRupiah(saldo)}</b></p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px">
+      <tr style="background:#f1f5f9"><th style="padding:8px;text-align:left">Tanggal</th><th style="padding:8px;text-align:left">Keterangan</th><th style="padding:8px;text-align:right">Nominal</th></tr>
+      ${rows || '<tr><td colspan="3" style="padding:10px;text-align:center">Belum ada transaksi</td></tr>'}
+    </table>
+    <br><br><p>Mengetahui, Ketua Takmir Masjid Nurul Yaqin</p><br><br><br><p>___________________</p>
+  `;
+  document.getElementById("laporanKasBox").classList.remove("hidden");
+}
+
+function tutupLaporanKas() {
+  document.getElementById("laporanKasBox").classList.add("hidden");
+}
+
+// =========================================================================
+// 3. JADWAL IMAM & MUADZIN JUMAT
+// =========================================================================
+function renderJumat() {
+  const listEl = document.getElementById("jumat-list");
+  if (!state.jumat.length) {
+    listEl.innerHTML = `<p class="text-sm text-slate-400 py-4 text-center">Belum ada jadwal Jumat.</p>`;
+    return;
+  }
+
+  const isAdmin = state.role === "admin";
+  listEl.innerHTML = state.jumat
+    .map(
+      (j, idx) => `
+      <div class="border ${idx === 0 ? "border-emerald-300 bg-emerald-50/50" : "border-slate-200 bg-slate-50/40"} rounded-xl p-3.5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold uppercase tracking-wide ${idx === 0 ? "text-emerald-800" : "text-slate-600"}">
+            ${idx === 0 ? "Jumat Terdekat • " : ""}${formatTanggalIndo(j.tanggal)}
+          </span>
+          ${isAdmin ? `<button type="button" onclick="deleteJumat(${j.id})" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>` : ""}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs text-slate-700">
+          <div><span class="text-slate-400">Khotib:</span> <strong>${j.khotib}</strong></div>
+          <div><span class="text-slate-400">Imam:</span> <strong>${j.imam}</strong></div>
+          <div><span class="text-slate-400">Muadzin:</span> <strong>${j.muadzin}</strong></div>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+async function addJumatSchedule(e) {
+  e.preventDefault();
+  if (state.role !== "admin") return;
+
+  const tanggal = document.getElementById("jumat-tanggal").value;
+  const khotib = document.getElementById("jumat-khotib").value.trim();
+  const imam = document.getElementById("jumat-imam").value.trim();
+  const muadzin = document.getElementById("jumat-muadzin").value.trim();
+
+  if (!tanggal || !khotib || !imam || !muadzin) {
+    return alert("Lengkapi tanggal, khotib, imam, dan muadzin!");
+  }
+
+  const ok = await addJumatOnline({ tanggal, khotib, imam, muadzin });
+  if (!ok) return;
+
+  e.target.reset();
+  e.target.classList.add("hidden");
+}
+
+async function deleteJumat(id) {
+  if (state.role !== "admin") return;
+  if (!confirm("Yakin mau hapus jadwal Jumat ini?")) return;
+  await deleteJumatOnline(id);
+}
+
+// =========================================================================
+// 4. PENGUMUMAN TAKMIR
+// =========================================================================
+function renderPengumuman() {
+  const listEl = document.getElementById("pengumuman-list");
+  if (!state.pengumuman.length) {
+    listEl.innerHTML = `<p class="text-sm text-slate-400 col-span-full py-4 text-center">Belum ada pengumuman takmir.</p>`;
+    return;
+  }
+
+  const isAdmin = state.role === "admin";
+  listEl.innerHTML = state.pengumuman
+    .map(
+      (p) => `
+      <article class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between bg-slate-50/50 hover:border-emerald-300 transition">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${p.kategori}</span>
+            <span class="text-xs text-slate-400">${p.tanggal}</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-base mb-1.5">${p.judul}</h3>
+          <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${p.isi}</p>
+        </div>
+        <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/70">
+          <button type="button" onclick="openPengumumanModal(${p.id})"
+            class="text-xs font-semibold text-emerald-700 hover:underline">
+            Baca Selengkapnya →
+          </button>
+          ${isAdmin ? `<button type="button" onclick="deletePengumuman(${p.id})" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>` : ""}
+        </div>
+      </article>
+    `
+    )
+    .join("");
+}
+
+async function addPengumuman(e) {
+  e.preventDefault();
+  if (state.role !== "admin") return;
+
+  const judul = document.getElementById("pengumuman-judul").value.trim();
+  const kategori = document.getElementById("pengumuman-kategori").value;
+  const isi = document.getElementById("pengumuman-isi").value.trim();
+
+  if (!judul || !isi) {
+    return alert("Lengkapi judul dan isi pengumuman!");
+  }
+
+  const ok = await addPengumumanOnline({
+    judul,
+    kategori,
+    tanggal: getTodayLocalISO(),
+    isi
+  });
+
+  if (!ok) return;
+
+  e.target.reset();
+  e.target.classList.add("hidden");
+}
+
+async function deletePengumuman(id) {
+  if (state.role !== "admin") return;
+  if (!confirm("Yakin mau hapus pengumuman ini?")) return;
+  await deletePengumumanOnline(id);
+}
+
+function openPengumumanModal(id) {
+  const item = state.pengumuman.find((p) => p.id === id);
+  if (!item) return;
+  document.getElementById("modal-kategori").textContent = item.kategori;
+  document.getElementById("modal-judul").textContent = item.judul;
+  document.getElementById("modal-tanggal").textContent = formatTanggalIndo(item.tanggal);
+  document.getElementById("modal-isi").textContent = item.isi;
+  document.getElementById("modal-pengumuman").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("modal-pengumuman").classList.add("hidden");
+}
+
+// =========================================================================
+// INISIALISASI SAAT HALAMAN DIMUAT
+// =========================================================================
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("login-masjid-name").textContent = state.masjidName;
+  if (state.role) {
+    showApp();
+  }
+});
