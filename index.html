@@ -596,8 +596,8 @@
                   class="hidden text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg transition">
                   + Catat Kas
                 </button>
-                <button type="button" onclick="downloadKasPDF()"
-                  class="text-xs bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-3 py-1.5 rounded-lg transition">
+                <button data-admin-only type="button" onclick="downloadKasPDF()"
+                  class="hidden text-xs bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-3 py-1.5 rounded-lg transition">
                   📄 Simpan PDF
                 </button>
                 <button data-admin-only type="button" onclick="deleteSemuaKas()"
