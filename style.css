@@ -19,7 +19,7 @@ html {
 }.marquee-track {
   display: inline-flex;
   width: max-content;
-  animation: pesanTakmirJalan 22s linear infinite;
+  animation: pesanTakmirJalan 35s linear infinite;
 }
 
 .marquee-wrapper:hover .marquee-track,
