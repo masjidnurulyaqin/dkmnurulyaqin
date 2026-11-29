@@ -46,6 +46,7 @@ const DEFAULT_STATE = {
 let state = loadState();
 let todayTimings = null;
 let countdownInterval = null;
+let editingJumatId = null;
 
 function loadState() {
   try {
@@ -78,6 +79,16 @@ function formatTanggalIndo(dateStr) {
   return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
 }
 
+function dedupeById(list) {
+  const seen = new Set();
+  return (list || []).filter((item) => {
+    const key = String(item.id);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // =========================================================================
 // KONEKSI SUPABASE ONLINE
 // =========================================================================
@@ -98,6 +109,7 @@ function isCloudReady() {
 // Ambil seluruh data utama dari Supabase (fallback ke cache lokal jika offline/gagal)
 async function syncOnlineData() {
   if (!isCloudReady()) {
+    state.jumat = dedupeById(state.jumat);
     renderKas();
     renderJumat();
     renderPengumuman();
@@ -112,13 +124,13 @@ async function syncOnlineData() {
     ]);
 
     if (!kasRes.error && Array.isArray(kasRes.data)) {
-      state.kas = kasRes.data;
+      state.kas = dedupeById(kasRes.data);
     }
     if (!jumatRes.error && Array.isArray(jumatRes.data)) {
-      state.jumat = jumatRes.data;
+      state.jumat = dedupeById(jumatRes.data);
     }
     if (!pengumumanRes.error && Array.isArray(pengumumanRes.data)) {
-      state.pengumuman = pengumumanRes.data;
+      state.pengumuman = dedupeById(pengumumanRes.data);
     }
 
     saveState();
@@ -157,7 +169,7 @@ async function addKasOnline(payload) {
 async function addJumatOnline(payload) {
   if (!isCloudReady()) {
     state.jumat.push({ id: Date.now(), ...payload });
-    state.jumat.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+    state.jumat = dedupeById(state.jumat).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
     saveState();
     renderJumat();
     return true;
@@ -175,22 +187,38 @@ async function addJumatOnline(payload) {
   }
 
   state.jumat.push(data);
-  state.jumat.sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  state.jumat = dedupeById(state.jumat).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
   saveState();
   renderJumat();
   return true;
 }
 
-async function deleteJumatOnline(id) {
-  if (isCloudReady()) {
-    const { error } = await supabaseClient.from("jadwal_jumat").delete().eq("id", id);
-    if (error) {
-      alert("Gagal menghapus jadwal Jumat di server: " + error.message);
-      return false;
-    }
+async function updateJumatOnline(id, payload) {
+  if (!isCloudReady()) {
+    state.jumat = dedupeById(
+      state.jumat.map((j) => (String(j.id) === String(id) ? { ...j, ...payload } : j))
+    ).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+    saveState();
+    renderJumat();
+    return true;
   }
 
-  state.jumat = state.jumat.filter((j) => j.id !== id);
+  const { data, error } = await supabaseClient
+    .from("jadwal_jumat")
+    .update(payload)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    alert("Gagal memperbarui jadwal Jumat di server: " + error.message);
+    return false;
+  }
+
+  const updatedItem = data || { id, ...payload };
+  state.jumat = dedupeById(
+    state.jumat.map((j) => (String(j.id) === String(id) ? { ...j, ...payload, ...updatedItem } : j))
+  ).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
   saveState();
   renderJumat();
   return true;
@@ -231,7 +259,7 @@ async function deletePengumumanOnline(id) {
     }
   }
 
-  state.pengumuman = state.pengumuman.filter((p) => p.id !== id);
+  state.pengumuman = state.pengumuman.filter((p) => String(p.id) !== String(id));
   saveState();
   renderPengumuman();
   return true;
@@ -264,24 +292,24 @@ function loginAsJamaah() {
   saveState();
   showApp();
 }
-// LOGIN ADMIN
 
-const ADMIN_ACCOUNTS=[
-  {username:"yandi",password:"takmir"},
-  {username:"superadmin", password:"takmirny"}
-]
+// LOGIN ADMIN
+const ADMIN_ACCOUNTS = [
+  { username: "yandi", password: "takmir" },
+  { username: "superadmin", password: "takmirny" }
+];
+
 function handleAdminLogin(e) {
   e.preventDefault();
   const username = document.getElementById("admin-username").value.trim();
   const password = document.getElementById("admin-password").value;
   const errEl = document.getElementById("login-error");
 
-  const matchedAdmin = ADMIN_ACCOUNTS.find( 
-    (acc)=>acc.username === username && acc.password === password);
-  //if (username === "admin" && password === "dkm123") 
+  const matchedAdmin = ADMIN_ACCOUNTS.find(
+    (acc) => acc.username === username && acc.password === password
+  );
 
-  if (matchedAdmin)
-  {
+  if (matchedAdmin) {
     errEl.classList.add("hidden");
     state.role = "admin";
     saveState();
@@ -340,7 +368,17 @@ function showApp() {
 
 function toggleForm(formId) {
   if (state.role !== "admin") return;
-  document.getElementById(formId).classList.toggle("hidden");
+  const form = document.getElementById(formId);
+  if (!form) return;
+
+  if (formId === "form-jumat") {
+    editingJumatId = null;
+    form.reset();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Simpan Jadwal Jumat";
+  }
+
+  form.classList.toggle("hidden");
 }
 
 // =========================================================================
@@ -493,7 +531,7 @@ function renderKas() {
             <span class="font-bold whitespace-nowrap ${isIn ? "text-emerald-600" : "text-rose-600"}">
               ${isIn ? "+" : "-"} ${formatRupiah(t.nominal)}
             </span>
-            ${isAdmin ? `<button type="button" onclick="deleteKas(${t.id})" class="text-xs bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold px-2 py-1 rounded-lg shrink-0">🗑️ Hapus</button>` : ""}
+            ${isAdmin ? `<button type="button" onclick="deleteKas('${t.id}')" class="text-xs bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold px-2 py-1 rounded-lg shrink-0">🗑️ Hapus</button>` : ""}
           </div>
         </li>
       `;
@@ -545,7 +583,7 @@ async function deleteKas(id) {
     }
   }
 
-  state.kas = state.kas.filter((t) => t.id !== id);
+  state.kas = state.kas.filter((t) => String(t.id) !== String(id));
   saveState();
   renderKas();
 }
@@ -609,6 +647,8 @@ function tutupLaporanKas() {
 // =========================================================================
 function renderJumat() {
   const listEl = document.getElementById("jumat-list");
+  if (!listEl) return;
+
   if (!state.jumat.length) {
     listEl.innerHTML = `<p class="text-sm text-slate-400 py-4 text-center">Belum ada jadwal Jumat.</p>`;
     return;
@@ -619,11 +659,18 @@ function renderJumat() {
     .map(
       (j, idx) => `
       <div class="border ${idx === 0 ? "border-emerald-300 bg-emerald-50/50" : "border-slate-200 bg-slate-50/40"} rounded-xl p-3.5">
-        <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-start sm:items-center justify-between gap-3 mb-2">
           <span class="text-xs font-bold uppercase tracking-wide ${idx === 0 ? "text-emerald-800" : "text-slate-600"}">
             ${idx === 0 ? "Jumat Terdekat • " : ""}${formatTanggalIndo(j.tanggal)}
           </span>
-          ${isAdmin ? `<button type="button" onclick="deleteJumat(${j.id})" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>` : ""}
+          ${
+            isAdmin
+              ? `<div class="flex items-center gap-3 shrink-0 ml-auto">
+                   <button type="button" onclick="startEditJumat('${j.id}')" class="text-xs text-amber-700 hover:underline font-medium">Edit</button>
+                   <button type="button" onclick="deleteJumat('${j.id}')" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>
+                 </div>`
+              : ""
+          }
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs text-slate-700">
           <div><span class="text-slate-400">Khotib:</span> <strong>${j.khotib}</strong></div>
@@ -636,10 +683,52 @@ function renderJumat() {
     .join("");
 }
 
+function startEditJumat(id) {
+  if (state.role !== "admin") return;
+
+  const item = state.jumat.find((j) => String(j.id) === String(id));
+  if (!item) return alert("Data jadwal Jumat tidak ditemukan.");
+
+  editingJumatId = item.id;
+
+  const tglEl = document.getElementById("jumat-tanggal");
+  const khotibEl = document.getElementById("jumat-khotib");
+  const imamEl = document.getElementById("jumat-imam");
+  const muadzinEl = document.getElementById("jumat-muadzin");
+  const form = document.getElementById("form-jumat");
+
+  if (!tglEl || !khotibEl || !imamEl || !muadzinEl || !form) {
+    return alert("Elemen form jadwal Jumat tidak ditemukan di halaman.");
+  }
+
+  tglEl.value = item.tanggal ? String(item.tanggal).slice(0, 10) : "";
+  khotibEl.value = item.khotib || "";
+  imamEl.value = item.imam || "";
+  muadzinEl.value = item.muadzin || "";
+
+  form.classList.remove("hidden");
+
+  const submitBtn = form.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.textContent = "Perbarui Jadwal Jumat";
+
+  form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function resetJumatForm(form) {
+  editingJumatId = null;
+  if (form) {
+    form.reset();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Simpan Jadwal Jumat";
+    form.classList.add("hidden");
+  }
+}
+
 async function addJumatSchedule(e) {
   e.preventDefault();
   if (state.role !== "admin") return;
 
+  const form = e.target;
   const tanggal = document.getElementById("jumat-tanggal").value;
   const khotib = document.getElementById("jumat-khotib").value.trim();
   const imam = document.getElementById("jumat-imam").value.trim();
@@ -649,17 +738,41 @@ async function addJumatSchedule(e) {
     return alert("Lengkapi tanggal, khotib, imam, dan muadzin!");
   }
 
-  const ok = await addJumatOnline({ tanggal, khotib, imam, muadzin });
-  if (!ok) return;
+  const payload = { tanggal, khotib, imam, muadzin };
 
-  e.target.reset();
-  e.target.classList.add("hidden");
+  if (editingJumatId !== null) {
+    const ok = await updateJumatOnline(editingJumatId, payload);
+    if (!ok) return;
+    resetJumatForm(form);
+    return;
+  }
+
+  const ok = await addJumatOnline(payload);
+  if (!ok) return;
+  resetJumatForm(form);
 }
 
 async function deleteJumat(id) {
   if (state.role !== "admin") return;
-  if (!confirm("Yakin mau hapus jadwal Jumat ini?")) return;
-  await deleteJumatOnline(id);
+  if (!confirm("Hapus jadwal Jumat ini?")) return;
+
+  if (isCloudReady()) {
+    const { error } = await supabaseClient
+      .from("jadwal_jumat")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      return alert("Gagal menghapus di server: " + error.message);
+    }
+  }
+
+  state.jumat = state.jumat.filter((j) => String(j.id) !== String(id));
+  if (editingJumatId !== null && String(editingJumatId) === String(id)) {
+    editingJumatId = null;
+  }
+  saveState();
+  renderJumat();
 }
 
 // =========================================================================
@@ -686,11 +799,11 @@ function renderPengumuman() {
           <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${p.isi}</p>
         </div>
         <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/70">
-          <button type="button" onclick="openPengumumanModal(${p.id})"
+          <button type="button" onclick="openPengumumanModal('${p.id}')"
             class="text-xs font-semibold text-emerald-700 hover:underline">
             Baca Selengkapnya →
           </button>
-          ${isAdmin ? `<button type="button" onclick="deletePengumuman(${p.id})" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>` : ""}
+          ${isAdmin ? `<button type="button" onclick="deletePengumuman('${p.id}')" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>` : ""}
         </div>
       </article>
     `
@@ -730,7 +843,7 @@ async function deletePengumuman(id) {
 }
 
 function openPengumumanModal(id) {
-  const item = state.pengumuman.find((p) => p.id === id);
+  const item = state.pengumuman.find((p) => String(p.id) === String(id));
   if (!item) return;
   document.getElementById("modal-kategori").textContent = item.kategori;
   document.getElementById("modal-judul").textContent = item.judul;
