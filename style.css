@@ -16,8 +16,7 @@ html {
   body * { visibility: hidden; }
   #laporanKasBox, #laporanKasBox * { visibility: visible; }
   #laporanKasBox { position: absolute; top: 0; left: 0; right: 0; display: block !important; }
-}
-.marquee-track {
+}.marquee-track {
   display: inline-flex;
   width: max-content;
   animation: pesanTakmirJalan 22s linear infinite;
@@ -36,4 +35,3 @@ html {
     transform: translateX(-50%);
   }
 }
-
