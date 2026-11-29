@@ -17,3 +17,22 @@ html {
   #laporanKasBox, #laporanKasBox * { visibility: visible; }
   #laporanKasBox { position: absolute; top: 0; left: 0; right: 0; display: block !important; }
 }
+.marquee-track {
+  display: inline-flex;
+  width: max-content;
+  animation: pesanTakmirJalan 22s linear infinite;
+}
+
+.marquee-wrapper:hover .marquee-track,
+.marquee-wrapper:active .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes pesanTakmirJalan {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
