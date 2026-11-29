@@ -264,14 +264,24 @@ function loginAsJamaah() {
   saveState();
   showApp();
 }
+// LOGIN ADMIN
 
+const ADMIN_ACCOUNTS=[
+  {username:"yandi",password:"takmir"},
+  {username:"superadmin", password:"takmirny"}
+]
 function handleAdminLogin(e) {
   e.preventDefault();
   const username = document.getElementById("admin-username").value.trim();
   const password = document.getElementById("admin-password").value;
   const errEl = document.getElementById("login-error");
 
-  if (username === "admin" && password === "dkm123") {
+  const matchedAdmin = ADMIN_ACCOUNTS.find( 
+    (acc)=>acc.username === username && acc.password === password);
+  //if (username === "admin" && password === "dkm123") 
+
+  if (matchedAdmin)
+  {
     errEl.classList.add("hidden");
     state.role = "admin";
     saveState();
