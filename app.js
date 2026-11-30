@@ -9,6 +9,8 @@ const DEFAULT_STATE = {
   city: "Bekasi",
   country: "Indonesia",
   prayerOffsetMin: 0,
+  kasFilterDari: "",
+  kasFilterSampai: "",
   kas: [
     { id: 1, tanggal: "2026-11-20", jenis: "pemasukan", keterangan: "Infak Sholat Jumat", nominal: 3400000 },
     { id: 2, tanggal: "2026-11-18", jenis: "pengeluaran", keterangan: "Pembayaran Listrik & Air", nominal: 850000 },
@@ -342,8 +344,10 @@ function showApp() {
   document.querySelectorAll("[data-admin-only]").forEach((el) => {
     if (el.tagName === "FORM") {
       el.classList.add("hidden");
+      el.style.display = "none";
     } else {
       el.classList.toggle("hidden", !isAdmin);
+      el.style.display = isAdmin ? "" : "none";
     }
   });
 
@@ -355,6 +359,11 @@ function showApp() {
   document.getElementById("input-city").value = state.city;
   document.getElementById("input-country").value = state.country;
   document.getElementById("input-offset").value = state.prayerOffsetMin;
+
+  const dariEl = document.getElementById("kas-filter-dari");
+  const sampaiEl = document.getElementById("kas-filter-sampai");
+  if (dariEl) dariEl.value = state.kasFilterDari || "";
+  if (sampaiEl) sampaiEl.value = state.kasFilterSampai || "";
 
   const kasTgl = document.getElementById("kas-tanggal");
   if (kasTgl) kasTgl.value = getTodayLocalISO();
@@ -379,6 +388,7 @@ function toggleForm(formId) {
   }
 
   form.classList.toggle("hidden");
+  form.style.display = form.classList.contains("hidden") ? "none" : "";
 }
 
 // =========================================================================
@@ -498,11 +508,64 @@ function savePrayerSettings(e) {
 // =========================================================================
 // 2. INFORMASI KAS MASJID
 // =========================================================================
+function onKasFilterChange() {
+  if (state.role !== "admin") return;
+
+  const dari = document.getElementById("kas-filter-dari")?.value || "";
+  const sampai = document.getElementById("kas-filter-sampai")?.value || "";
+
+  if (dari && sampai && dari > sampai) {
+    alert("Tanggal 'Dari' tidak boleh lebih besar dari tanggal 'Sampai'.");
+    return;
+  }
+
+  state.kasFilterDari = dari;
+  state.kasFilterSampai = sampai;
+  saveState();
+  renderKas();
+}
+
+function getFilteredKas() {
+  const dari = state.kasFilterDari || "";
+  const sampai = state.kasFilterSampai || "";
+
+  if (dari && sampai && dari > sampai) {
+    return { list: state.kas, dari: "", sampai: "" };
+  }
+
+  const list = state.kas.filter((t) => {
+    const tgl = String(t.tanggal || "").slice(0, 10);
+    if (!tgl) return false;
+    if (dari && tgl < dari) return false;
+    if (sampai && tgl > sampai) return false;
+    return true;
+  });
+
+  return { list, dari, sampai };
+}
+
+function resetFilterKas() {
+  if (state.role !== "admin") return;
+
+  state.kasFilterDari = "";
+  state.kasFilterSampai = "";
+
+  const dariEl = document.getElementById("kas-filter-dari");
+  const sampaiEl = document.getElementById("kas-filter-sampai");
+  if (dariEl) dariEl.value = "";
+  if (sampaiEl) sampaiEl.value = "";
+
+  saveState();
+  renderKas();
+}
+
 function renderKas() {
-  const pemasukan = state.kas
+  const { list: filteredKas, dari, sampai } = getFilteredKas();
+
+  const pemasukan = filteredKas
     .filter((t) => t.jenis === "pemasukan")
     .reduce((acc, t) => acc + Number(t.nominal), 0);
-  const pengeluaran = state.kas
+  const pengeluaran = filteredKas
     .filter((t) => t.jenis === "pengeluaran")
     .reduce((acc, t) => acc + Number(t.nominal), 0);
   const saldo = pemasukan - pengeluaran;
@@ -512,13 +575,17 @@ function renderKas() {
   document.getElementById("kas-pengeluaran").textContent = formatRupiah(pengeluaran);
 
   const listEl = document.getElementById("kas-list");
-  if (!state.kas.length) {
-    listEl.innerHTML = `<li class="py-4 text-center text-sm text-slate-400">Belum ada transaksi kas.</li>`;
+  if (!filteredKas.length) {
+    const emptyMsg =
+      dari || sampai
+        ? "Tidak ada transaksi kas pada rentang tanggal yang dipilih."
+        : "Belum ada transaksi kas.";
+    listEl.innerHTML = `<li class="py-4 text-center text-sm text-slate-400">${emptyMsg}</li>`;
     return;
   }
 
   const isAdmin = state.role === "admin";
-  listEl.innerHTML = state.kas
+  listEl.innerHTML = filteredKas
     .map((t) => {
       const isIn = t.jenis === "pemasukan";
       return `
@@ -537,6 +604,54 @@ function renderKas() {
       `;
     })
     .join("");
+}
+
+function downloadKasPDF() {
+  const { list: filteredKas, dari, sampai } = getFilteredKas();
+
+  const pemasukan = filteredKas
+    .filter((t) => t.jenis === "pemasukan")
+    .reduce((a, t) => a + Number(t.nominal), 0);
+  const pengeluaran = filteredKas
+    .filter((t) => t.jenis === "pengeluaran")
+    .reduce((a, t) => a + Number(t.nominal), 0);
+  const saldo = pemasukan - pengeluaran;
+
+  const periodeLabel =
+    dari || sampai
+      ? `${dari ? formatTanggalIndo(dari) : "Awal"} s/d ${sampai ? formatTanggalIndo(sampai) : "Akhir"}`
+      : "Semua Periode";
+
+  const rows = filteredKas
+    .map(
+      (t) => `
+    <tr style="border-bottom:1px solid #eee">
+      <td style="padding:8px">${formatTanggalIndo(t.tanggal)}</td>
+      <td style="padding:8px">${t.keterangan}</td>
+      <td style="padding:8px;text-align:right;color:${t.jenis === "pemasukan" ? "green" : "red"}">${t.jenis === "pemasukan" ? "+" : "-"} ${formatRupiah(t.nominal)}</td>
+    </tr>
+  `
+    )
+    .join("");
+
+  document.getElementById("laporanKasTanggal").textContent =
+    "Periode: " +
+    periodeLabel +
+    " • Dicetak: " +
+    new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  document.getElementById("laporanKasIsi").innerHTML = `
+    <p><b>Periode Laporan:</b> ${periodeLabel}</p>
+    <p><b>Total Pemasukan:</b> ${formatRupiah(pemasukan)}</p>
+    <p><b>Total Pengeluaran:</b> ${formatRupiah(pengeluaran)}</p>
+    <p style="font-size:18px;margin:10px 0"><b>Saldo Periode Ini: ${formatRupiah(saldo)}</b></p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px">
+      <tr style="background:#f1f5f9"><th style="padding:8px;text-align:left">Tanggal</th><th style="padding:8px;text-align:left">Keterangan</th><th style="padding:8px;text-align:right">Nominal</th></tr>
+      ${rows || '<tr><td colspan="3" style="padding:10px;text-align:center">Tidak ada transaksi pada rentang tanggal ini</td></tr>'}
+    </table>
+    <br><br><p>Mengetahui, Ketua Takmir Masjid Nurul Yaqin</p><br><br><br><p>___________________</p>
+  `;
+  document.getElementById("laporanKasBox").classList.remove("hidden");
 }
 
 async function addKasTransaction(e) {
@@ -569,6 +684,7 @@ async function addKasTransaction(e) {
   const kasTgl = document.getElementById("kas-tanggal");
   if (kasTgl) kasTgl.value = getTodayLocalISO();
   e.target.classList.add("hidden");
+  e.target.style.display = "none";
 }
 
 async function deleteKas(id) {
@@ -603,39 +719,6 @@ async function deleteSemuaKas() {
   state.kas = [];
   saveState();
   renderKas();
-}
-
-function downloadKasPDF() {
-  const pemasukan = state.kas.filter((t) => t.jenis === "pemasukan").reduce((a, t) => a + Number(t.nominal), 0);
-  const pengeluaran = state.kas.filter((t) => t.jenis === "pengeluaran").reduce((a, t) => a + Number(t.nominal), 0);
-  const saldo = pemasukan - pengeluaran;
-
-  const rows = state.kas
-    .map(
-      (t) => `
-    <tr style="border-bottom:1px solid #eee">
-      <td style="padding:8px">${formatTanggalIndo(t.tanggal)}</td>
-      <td style="padding:8px">${t.keterangan}</td>
-      <td style="padding:8px;text-align:right;color:${t.jenis === "pemasukan" ? "green" : "red"}">${t.jenis === "pemasukan" ? "+" : "-"} ${formatRupiah(t.nominal)}</td>
-    </tr>
-  `
-    )
-    .join("");
-
-  document.getElementById("laporanKasTanggal").textContent =
-    "Tanggal Cetak: " +
-    new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  document.getElementById("laporanKasIsi").innerHTML = `
-    <p><b>Total Pemasukan:</b> ${formatRupiah(pemasukan)}</p>
-    <p><b>Total Pengeluaran:</b> ${formatRupiah(pengeluaran)}</p>
-    <p style="font-size:18px;margin:10px 0"><b>Saldo Akhir: ${formatRupiah(saldo)}</b></p>
-    <table style="width:100%;border-collapse:collapse;font-size:13px">
-      <tr style="background:#f1f5f9"><th style="padding:8px;text-align:left">Tanggal</th><th style="padding:8px;text-align:left">Keterangan</th><th style="padding:8px;text-align:right">Nominal</th></tr>
-      ${rows || '<tr><td colspan="3" style="padding:10px;text-align:center">Belum ada transaksi</td></tr>'}
-    </table>
-    <br><br><p>Mengetahui, Ketua Takmir Masjid Nurul Yaqin</p><br><br><br><p>___________________</p>
-  `;
-  document.getElementById("laporanKasBox").classList.remove("hidden");
 }
 
 function tutupLaporanKas() {
@@ -707,6 +790,7 @@ function startEditJumat(id) {
   muadzinEl.value = item.muadzin || "";
 
   form.classList.remove("hidden");
+  form.style.display = "";
 
   const submitBtn = form.querySelector('button[type="submit"]');
   if (submitBtn) submitBtn.textContent = "Perbarui Jadwal Jumat";
@@ -721,6 +805,7 @@ function resetJumatForm(form) {
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.textContent = "Simpan Jadwal Jumat";
     form.classList.add("hidden");
+    form.style.display = "none";
   }
 }
 
@@ -834,6 +919,7 @@ async function addPengumuman(e) {
 
   e.target.reset();
   e.target.classList.add("hidden");
+  e.target.style.display = "none";
 }
 
 async function deletePengumuman(id) {
