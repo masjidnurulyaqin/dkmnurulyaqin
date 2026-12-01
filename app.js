@@ -288,6 +288,13 @@ function switchLoginTab(tab) {
     jamaahPanel.classList.add("hidden");
   }
 }
+/*
+function loginAsJamaah() {
+  state.role = "jamaah";
+  saveState();
+  showApp();
+}
+*/
 
 // LOGIN JAMAAH
 const JAMAAH_ACCOUNT = {
@@ -310,9 +317,8 @@ function handleJamaahLogin(e) {
     errEl.textContent = "Username atau password jama'ah tidak sesuai.";
     errEl.classList.remove("hidden");
   }
-
-
 }
+
 
 // LOGIN ADMIN
 const ADMIN_ACCOUNTS = [
@@ -345,14 +351,43 @@ function logout() {
   state.role = null;
   saveState();
   if (countdownInterval) clearInterval(countdownInterval);
+
+  const loginView = document.getElementById("login-view");
+  const appView = document.getElementById("app-view");
+
+  if (appView) appView.classList.add("hidden");
+  if (loginView) {
+    loginView.classList.remove("hidden");
+    loginView.style.display = "flex";
+  }
+}
+
+/*
+function logout() {
+  state.role = null;
+  saveState();
+  if (countdownInterval) clearInterval(countdownInterval);
   document.getElementById("app-view").classList.add("hidden");
   document.getElementById("login-view").classList.remove("hidden");
 }
+*/
+function showApp() {
+  const loginView = document.getElementById("login-view");
+  const appView = document.getElementById("app-view");
 
+  if (loginView) {
+    loginView.classList.add("hidden");
+    loginView.style.display = "none";
+  }
+  if (appView) {
+    appView.classList.remove("hidden");
+  }
+
+/*
 function showApp() {
   document.getElementById("login-view").classList.add("hidden");
   document.getElementById("app-view").classList.remove("hidden");
-
+*/
   const isAdmin = state.role === "admin";
   const badge = document.getElementById("role-badge");
   badge.textContent = isAdmin ? "Admin Takmir" : "Jama'ah";
@@ -466,6 +501,7 @@ async function fetchPrayerTimes() {
   renderPrayerCards();
   startCountdown();
 }
+/
 */
 function renderPrayerCards() {
   const list = [
@@ -590,7 +626,6 @@ function getFilteredKas() {
 
   return { list, dari, sampai };
 }
-
 function resetFilterKas() {
   if (state.role !== "admin") return;
 
@@ -992,14 +1027,6 @@ function closeModal() {
 // =========================================================================
 // INISIALISASI SAAT HALAMAN DIMUAT
 // =========================================================================
-/*
-document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("login-masjid-name").textContent = state.masjidName;
-  if (state.role) {
-    showApp();
-  }
-});
-*/
 
 document.addEventListener("DOMContentLoaded", () => {
   const loginMasjidEl = document.getElementById("login-masjid-name");
@@ -1015,4 +1042,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 });
-    
+
+/*
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("login-masjid-name").textContent = state.masjidName;
+  if (state.role) {
+    showApp();
+  }
+});
+*/
