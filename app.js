@@ -426,6 +426,34 @@ async function fetchPrayerTimes() {
   document.getElementById("sholat-city-label").textContent = `${state.city}, ${state.country}`;
   const fallback = { Fajr: "04:08", Dhuhr: "11:45", Asr: "15:08", Maghrib: "17:55", Isha: "19:08" };
 
+  if (!todayTimings) {
+    todayTimings = state.prayerTimings || fallback;
+  }
+
+  renderPrayerCards();
+  startCountdown();
+
+  try {
+    const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=20`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data?.data?.timings) {
+      todayTimings = data.data.timings;
+      state.prayerTimings = data.data.timings;
+      saveState();
+      renderPrayerCards();
+      startCountdown();
+    }
+  } catch {
+    // Tetap gunakan jadwal yang sudah dirender sebelumnya
+  }
+}
+
+/*
+async function fetchPrayerTimes() {
+  document.getElementById("sholat-city-label").textContent = `${state.city}, ${state.country}`;
+  const fallback = { Fajr: "04:08", Dhuhr: "11:45", Asr: "15:08", Maghrib: "17:55", Isha: "19:08" };
+
   try {
     const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=20`;
     const res = await fetch(url);
@@ -438,7 +466,7 @@ async function fetchPrayerTimes() {
   renderPrayerCards();
   startCountdown();
 }
-
+*/
 function renderPrayerCards() {
   const list = [
     { key: "Fajr", label: "SUBUH" },
@@ -964,9 +992,27 @@ function closeModal() {
 // =========================================================================
 // INISIALISASI SAAT HALAMAN DIMUAT
 // =========================================================================
+/*
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("login-masjid-name").textContent = state.masjidName;
   if (state.role) {
     showApp();
   }
 });
+*/
+
+document.addEventListener("DOMContentLoaded", () => {
+  const loginMasjidEl = document.getElementById("login-masjid-name");
+  if (loginMasjidEl) loginMasjidEl.textContent = state.masjidName;
+
+  if (state.role) {
+    showApp();
+  } else {
+    const loginView = document.getElementById("login-view");
+    if (loginView) {
+      loginView.classList.remove("hidden");
+      loginView.style.display = "flex";
+    }
+  }
+});
+    
