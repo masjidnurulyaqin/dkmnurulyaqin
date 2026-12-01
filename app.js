@@ -289,10 +289,29 @@ function switchLoginTab(tab) {
   }
 }
 
-function loginAsJamaah() {
-  state.role = "jamaah";
-  saveState();
-  showApp();
+// LOGIN JAMAAH
+const JAMAAH_ACCOUNT = {
+  username: "jamaah",
+  password: "step"
+};
+
+function handleJamaahLogin(e) {
+  e.preventDefault();
+  const username = document.getElementById("jamaah-username").value.trim();
+  const password = document.getElementById("jamaah-password").value;
+  const errEl = document.getElementById("jamaah-login-error");
+
+  if (username === JAMAAH_ACCOUNT.username && password === JAMAAH_ACCOUNT.password) {
+    if (errEl) errEl.classList.add("hidden");
+    state.role = "jamaah";
+    saveState();
+    showApp();
+  } else if (errEl) {
+    errEl.textContent = "Username atau password jama'ah tidak sesuai.";
+    errEl.classList.remove("hidden");
+  }
+}
+
 }
 
 // LOGIN ADMIN
