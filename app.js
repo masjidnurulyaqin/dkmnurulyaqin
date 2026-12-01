@@ -310,7 +310,7 @@ function handleJamaahLogin(e) {
     errEl.textContent = "Username atau password jama'ah tidak sesuai.";
     errEl.classList.remove("hidden");
   }
-}
+
 
 }
 
