@@ -428,7 +428,7 @@ function showApp() {
   fetchPrayerTimes();
   syncOnlineData();
 }
-
+/*
 function toggleForm(formId) {
   if (state.role !== "admin") return;
   const form = document.getElementById(formId);
@@ -444,6 +444,54 @@ function toggleForm(formId) {
   form.classList.toggle("hidden");
   form.style.display = form.classList.contains("hidden") ? "none" : "";
 }
+*/
+function toggleForm(formId) {
+  if (state.role !== "admin") return;
+  const form = document.getElementById(formId);
+  if (!form) return;
+
+  if (formId === "form-jumat") {
+    editingJumatId = null;
+    form.reset();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Simpan Jadwal Jumat";
+  }
+
+  if (formId === "form-pengumuman") {
+    editingPengumumanId = null;
+    form.reset();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Terbitkan Pengumuman";
+  }
+
+  form.classList.toggle("hidden");
+  form.style.display = form.classList.contains("hidden") ? "none" : "";
+}
+
+// <-- PASTE DI SINI (tepat di bawah penutup kurung } milik toggleForm)
+function cancelForm(formId) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+
+  if (formId === "form-jumat") {
+    resetJumatForm(form);
+    return;
+  }
+
+  if (formId === "form-pengumuman") {
+    resetPengumumanForm(form);
+    return;
+  }
+
+  form.reset();
+  if (formId === "form-kas") {
+    const kasTgl = document.getElementById("kas-tanggal");
+    if (kasTgl) kasTgl.value = getTodayLocalISO();
+  }
+  form.classList.add("hidden");
+  form.style.display = "none";
+}
+
 
 // =========================================================================
 // 1. JADWAL SHOLAT OTOMATIS & HITUNG MUNDUR
