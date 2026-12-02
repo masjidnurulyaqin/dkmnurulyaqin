@@ -9,6 +9,7 @@ const DEFAULT_STATE = {
   city: "Bekasi",
   country: "Indonesia",
   prayerOffsetMin: 0,
+  prayerTimings: null,
   kasFilterDari: "",
   kasFilterSampai: "",
   kas: [
@@ -49,6 +50,7 @@ let state = loadState();
 let todayTimings = null;
 let countdownInterval = null;
 let editingJumatId = null;
+let editingPengumumanId = null;
 
 function loadState() {
   try {
@@ -112,6 +114,7 @@ function isCloudReady() {
 async function syncOnlineData() {
   if (!isCloudReady()) {
     state.jumat = dedupeById(state.jumat);
+    state.pengumuman = dedupeById(state.pengumuman);
     renderKas();
     renderJumat();
     renderPengumuman();
@@ -252,6 +255,37 @@ async function addPengumumanOnline(payload) {
   return true;
 }
 
+async function updatePengumumanOnline(id, payload) {
+  if (!isCloudReady()) {
+    state.pengumuman = dedupeById(
+      state.pengumuman.map((p) => (String(p.id) === String(id) ? { ...p, ...payload } : p))
+    );
+    saveState();
+    renderPengumuman();
+    return true;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("pengumuman_takmir")
+    .update(payload)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    alert("Gagal memperbarui pengumuman di server: " + error.message);
+    return false;
+  }
+
+  const updatedItem = data || { id, ...payload };
+  state.pengumuman = dedupeById(
+    state.pengumuman.map((p) => (String(p.id) === String(id) ? { ...p, ...payload, ...updatedItem } : p))
+  );
+  saveState();
+  renderPengumuman();
+  return true;
+}
+
 async function deletePengumumanOnline(id) {
   if (isCloudReady()) {
     const { error } = await supabaseClient.from("pengumuman_takmir").delete().eq("id", id);
@@ -288,13 +322,6 @@ function switchLoginTab(tab) {
     jamaahPanel.classList.add("hidden");
   }
 }
-/*
-function loginAsJamaah() {
-  state.role = "jamaah";
-  saveState();
-  showApp();
-}
-*/
 
 // LOGIN JAMAAH
 const JAMAAH_ACCOUNT = {
@@ -318,7 +345,6 @@ function handleJamaahLogin(e) {
     errEl.classList.remove("hidden");
   }
 }
-
 
 // LOGIN ADMIN
 const ADMIN_ACCOUNTS = [
@@ -362,15 +388,6 @@ function logout() {
   }
 }
 
-/*
-function logout() {
-  state.role = null;
-  saveState();
-  if (countdownInterval) clearInterval(countdownInterval);
-  document.getElementById("app-view").classList.add("hidden");
-  document.getElementById("login-view").classList.remove("hidden");
-}
-*/
 function showApp() {
   const loginView = document.getElementById("login-view");
   const appView = document.getElementById("app-view");
@@ -383,17 +400,14 @@ function showApp() {
     appView.classList.remove("hidden");
   }
 
-/*
-function showApp() {
-  document.getElementById("login-view").classList.add("hidden");
-  document.getElementById("app-view").classList.remove("hidden");
-*/
   const isAdmin = state.role === "admin";
   const badge = document.getElementById("role-badge");
-  badge.textContent = isAdmin ? "Admin Takmir" : "Jama'ah";
-  badge.className = isAdmin
-    ? "text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-400 text-slate-950"
-    : "text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100";
+  if (badge) {
+    badge.textContent = isAdmin ? "Admin Takmir" : "Jama'ah";
+    badge.className = isAdmin
+      ? "text-xs px-2.5 py-0.5 rounded-full font-semibold bg-amber-400 text-slate-950"
+      : "text-xs px-2.5 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100";
+  }
 
   document.querySelectorAll("[data-admin-only]").forEach((el) => {
     if (el.tagName === "FORM") {
@@ -441,9 +455,17 @@ function toggleForm(formId) {
     if (submitBtn) submitBtn.textContent = "Simpan Jadwal Jumat";
   }
 
+  if (formId === "form-pengumuman") {
+    editingPengumumanId = null;
+    form.reset();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Terbitkan Pengumuman";
+  }
+
   form.classList.toggle("hidden");
   form.style.display = form.classList.contains("hidden") ? "none" : "";
 }
+
 
 function toggleForm(formId) {
   if (state.role !== "admin") return;
@@ -493,6 +515,7 @@ function cancelForm(formId) {
 }
 
 
+
 // =========================================================================
 // 1. JADWAL SHOLAT OTOMATIS & HITUNG MUNDUR
 // =========================================================================
@@ -532,25 +555,6 @@ async function fetchPrayerTimes() {
   }
 }
 
-/*
-async function fetchPrayerTimes() {
-  document.getElementById("sholat-city-label").textContent = `${state.city}, ${state.country}`;
-  const fallback = { Fajr: "04:08", Dhuhr: "11:45", Asr: "15:08", Maghrib: "17:55", Isha: "19:08" };
-
-  try {
-    const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=20`;
-    const res = await fetch(url);
-    const data = await res.json();
-    todayTimings = data?.data?.timings || fallback;
-  } catch {
-    todayTimings = fallback;
-  }
-
-  renderPrayerCards();
-  startCountdown();
-}
-/
-*/
 function renderPrayerCards() {
   const list = [
     { key: "Fajr", label: "SUBUH" },
@@ -674,6 +678,7 @@ function getFilteredKas() {
 
   return { list, dari, sampai };
 }
+
 function resetFilterKas() {
   if (state.role !== "admin") return;
 
@@ -995,6 +1000,8 @@ async function deleteJumat(id) {
 // =========================================================================
 function renderPengumuman() {
   const listEl = document.getElementById("pengumuman-list");
+  if (!listEl) return;
+
   if (!state.pengumuman.length) {
     listEl.innerHTML = `<p class="text-sm text-slate-400 col-span-full py-4 text-center">Belum ada pengumuman takmir.</p>`;
     return;
@@ -1013,12 +1020,19 @@ function renderPengumuman() {
           <h3 class="font-bold text-slate-900 text-base mb-1.5">${p.judul}</h3>
           <p class="text-xs text-slate-600 line-clamp-3 leading-relaxed">${p.isi}</p>
         </div>
-        <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/70">
+        <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/70 gap-2">
           <button type="button" onclick="openPengumumanModal('${p.id}')"
             class="text-xs font-semibold text-emerald-700 hover:underline">
             Baca Selengkapnya →
           </button>
-          ${isAdmin ? `<button type="button" onclick="deletePengumuman('${p.id}')" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>` : ""}
+          ${
+            isAdmin
+              ? `<div class="flex items-center gap-3 shrink-0 ml-auto">
+                   <button type="button" onclick="startEditPengumuman('${p.id}')" class="text-xs text-amber-700 hover:underline font-medium">Edit</button>
+                   <button type="button" onclick="deletePengumuman('${p.id}')" class="text-xs text-rose-600 hover:underline font-medium">Hapus</button>
+                 </div>`
+              : ""
+          }
         </div>
       </article>
     `
@@ -1026,16 +1040,81 @@ function renderPengumuman() {
     .join("");
 }
 
+function startEditPengumuman(id) {
+  if (state.role !== "admin") return;
+
+  const item = state.pengumuman.find((p) => String(p.id) === String(id));
+  if (!item) return alert("Data pengumuman tidak ditemukan.");
+
+  editingPengumumanId = item.id;
+
+  const judulEl = document.getElementById("pengumuman-judul");
+  const kategoriEl = document.getElementById("pengumuman-kategori");
+  const isiEl = document.getElementById("pengumuman-isi");
+  const form = document.getElementById("form-pengumuman");
+
+  if (!judulEl || !kategoriEl || !isiEl || !form) {
+    return alert("Elemen form pengumuman tidak ditemukan di halaman.");
+  }
+
+  judulEl.value = item.judul || "";
+  if (kategoriEl && item.kategori) {
+    const hasOption = Array.from(kategoriEl.options).some((opt) => opt.value === item.kategori);
+    if (!hasOption) {
+      const opt = document.createElement("option");
+      opt.value = item.kategori;
+      opt.textContent = item.kategori;
+      kategoriEl.appendChild(opt);
+    }
+    kategoriEl.value = item.kategori;
+  }
+  isiEl.value = item.isi || "";
+
+  form.classList.remove("hidden");
+  form.style.display = "";
+
+  const submitBtn = form.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.textContent = "Perbarui Pengumuman";
+
+  form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function resetPengumumanForm(form) {
+  editingPengumumanId = null;
+  if (form) {
+    form.reset();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = "Terbitkan Pengumuman";
+    form.classList.add("hidden");
+    form.style.display = "none";
+  }
+}
+
 async function addPengumuman(e) {
   e.preventDefault();
   if (state.role !== "admin") return;
 
+  const form = e.target;
   const judul = document.getElementById("pengumuman-judul").value.trim();
   const kategori = document.getElementById("pengumuman-kategori").value;
   const isi = document.getElementById("pengumuman-isi").value.trim();
 
   if (!judul || !isi) {
     return alert("Lengkapi judul dan isi pengumuman!");
+  }
+
+  if (editingPengumumanId !== null) {
+    const existing = state.pengumuman.find((p) => String(p.id) === String(editingPengumumanId));
+    const payload = {
+      judul,
+      kategori,
+      tanggal: existing?.tanggal || getTodayLocalISO(),
+      isi
+    };
+    const ok = await updatePengumumanOnline(editingPengumumanId, payload);
+    if (!ok) return;
+    resetPengumumanForm(form);
+    return;
   }
 
   const ok = await addPengumumanOnline({
@@ -1046,15 +1125,15 @@ async function addPengumuman(e) {
   });
 
   if (!ok) return;
-
-  e.target.reset();
-  e.target.classList.add("hidden");
-  e.target.style.display = "none";
+  resetPengumumanForm(form);
 }
 
 async function deletePengumuman(id) {
   if (state.role !== "admin") return;
   if (!confirm("Yakin mau hapus pengumuman ini?")) return;
+  if (editingPengumumanId !== null && String(editingPengumumanId) === String(id)) {
+    editingPengumumanId = null;
+  }
   await deletePengumumanOnline(id);
 }
 
@@ -1075,7 +1154,6 @@ function closeModal() {
 // =========================================================================
 // INISIALISASI SAAT HALAMAN DIMUAT
 // =========================================================================
-
 document.addEventListener("DOMContentLoaded", () => {
   const loginMasjidEl = document.getElementById("login-masjid-name");
   if (loginMasjidEl) loginMasjidEl.textContent = state.masjidName;
@@ -1090,12 +1168,3 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 });
-
-/*
-document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("login-masjid-name").textContent = state.masjidName;
-  if (state.role) {
-    showApp();
-  }
-});
-*/
