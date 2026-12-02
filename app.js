@@ -428,7 +428,7 @@ function showApp() {
   fetchPrayerTimes();
   syncOnlineData();
 }
-/*
+
 function toggleForm(formId) {
   if (state.role !== "admin") return;
   const form = document.getElementById(formId);
@@ -444,7 +444,7 @@ function toggleForm(formId) {
   form.classList.toggle("hidden");
   form.style.display = form.classList.contains("hidden") ? "none" : "";
 }
-*/
+
 function toggleForm(formId) {
   if (state.role !== "admin") return;
   const form = document.getElementById(formId);
