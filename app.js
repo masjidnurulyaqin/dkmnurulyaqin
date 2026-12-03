@@ -8,6 +8,9 @@ const DEFAULT_STATE = {
   masjidName: "Masjid Nurul Yaqin PT STEP",
   city: "Bekasi",
   country: "Indonesia",
+  locationMode: "gps", // 'gps' | 'city'
+
+  gpsCoords: null, // { lat, lon, label}
   prayerOffsetMin: 0,
   prayerTimings: null,
   kasFilterDari: "",
