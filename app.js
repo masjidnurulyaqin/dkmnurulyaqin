@@ -438,7 +438,7 @@ function showApp() {
 
   const kasTgl = document.getElementById("kas-tanggal");
   if (kasTgl) kasTgl.value = getTodayLocalISO();
-
+  updateLocationModeButtons();
   renderKas();
   renderJumat();
   renderPengumuman();
