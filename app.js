@@ -531,6 +531,143 @@ function applyOffsetToTime(hhmm, offsetMin) {
   return `${nh}:${nm}`;
 }
 
+// Tambah lokasi GPS, perbaharui GPS
+
+function updateLocationModeButtons() {
+  const gpsBtn = document.getElementById("btn-mode-gps");
+  const cityBtn = document.getElementById("btn-mode-city");
+  const isGps = (state.locationMode || "gps") === "gps";
+
+  if (gpsBtn) {
+    gpsBtn.className = isGps
+      ? "text-xs px-2.5 py-1 rounded-lg font-bold bg-emerald-400 text-slate-950 shadow transition"
+      : "text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition";
+  }
+
+  if (cityBtn) {
+    cityBtn.className = !isGps
+      ? "text-xs px-2.5 py-1 rounded-lg font-bold bg-emerald-400 text-slate-950 shadow transition"
+      : "text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition";
+  }
+}
+async function setLocationMode(mode) {
+  if (mode === "city") {
+    state.locationMode = "city";
+    saveState();
+    updateLocationModeButtons();
+    await fetchPrayerTimes();
+    return;
+  }
+
+  state.locationMode = "gps";
+  saveState();
+  updateLocationModeButtons();
+  await fetchPrayerTimes({ forceGpsPrompt: true });
+}
+async function getLocationNameFromCoords(lat, lon) {
+  const fallbackCoordLabel = `GPS (${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)})`;
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=12&addressdetails=1`;
+    const res = await fetch(url, {
+      headers: {
+        Accept: "application/json"
+      }
+    });
+    if (!res.ok) return fallbackCoordLabel;
+
+    const data = await res.json();
+    const addr = data?.address || {};
+    const area =
+      addr.city ||
+      addr.county ||
+      addr.regency ||
+      addr.municipality ||
+      addr.town ||
+      addr.village ||
+      addr.suburb ||
+      "";
+    const region = addr.state || "";
+
+    if (area && region) return `${area}, ${region}`;
+    if (area) return area;
+    if (data?.display_name) {
+      return data.display_name.split(",").slice(0, 2).map((s) => s.trim()).join(", ");
+    }
+    return fallbackCoordLabel;
+  } catch {
+    return fallbackCoordLabel;
+  }
+}
+
+function getCurrentGpsPosition(timeoutMs = 8000, ignoreCache = false) {
+  return new Promise((resolve, reject) => {
+    if (!("geolocation" in navigator)) {
+      reject(new Error("GPS tidak didukung di browser ini."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        resolve({
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude
+        });
+      },
+      (err) => reject(err),
+      {
+        enableHighAccuracy: true,
+        timeout: timeoutMs,
+        maximumAge: ignoreCache ? 0 : 5 * 60 * 1000
+      }
+    );
+  });
+}
+async function refreshGpsLocation() {
+  state.locationMode = "gps";
+  saveState();
+  updateLocationModeButtons();
+
+  const btn = document.getElementById("btn-refresh-gps");
+  const originalText = btn ? btn.textContent : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Memperbarui...";
+  }
+
+  try {
+    await fetchPrayerTimes({ forceGpsPrompt: true, ignoreCache: true });
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = originalText || "🔄 Perbarui GPS";
+    }
+  }
+}
+
+async function fetchPrayerTimes(options = {}) {
+  const { forceGpsPrompt = false, ignoreCache = false } = options;
+  const cityLabelEl = document.getElementById("sholat-city-label");
+  const fallback = { Fajr: "04:08", Dhuhr: "11:45", Asr: "15:08", Maghrib: "17:55", Isha: "19:08" };
+  const isGpsMode = (state.locationMode || "gps") === "gps";
+
+  if (cityLabelEl) {
+    cityLabelEl.textContent =
+      isGpsMode && state.gpsCoords?.label
+        ? state.gpsCoords.label
+        : `${state.city}, ${state.country}`;
+  }
+
+  if (!todayTimings) {
+    todayTimings = state.prayerTimings || fallback;
+  }
+
+  renderPrayerCards();
+  startCountdown();
+
+  try {
+    let apiUrl = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=20`;
+    let activeLabel = `${state.city}, ${state.country}`;
+/*
 async function fetchPrayerTimes() {
   document.getElementById("sholat-city-label").textContent = `${state.city}, ${state.country}`;
   const fallback = { Fajr: "04:08", Dhuhr: "11:45", Asr: "15:08", Maghrib: "17:55", Isha: "19:08" };
@@ -545,6 +682,47 @@ async function fetchPrayerTimes() {
   try {
     const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(state.city)}&country=${encodeURIComponent(state.country)}&method=20`;
     const res = await fetch(url);
+    const data = await res.json();
+    if (data?.data?.timings) {
+      todayTimings = data.data.timings;
+      state.prayerTimings = data.data.timings;
+      saveState();
+      renderPrayerCards();
+      startCountdown();
+    }
+  } catch {
+    // Tetap gunakan jadwal yang sudah dirender sebelumnya
+  }
+}
+*/
+    if (isGpsMode) {
+      try {
+        const coords = await getCurrentGpsPosition(8000, ignoreCache);
+        const areaLabel = await getLocationNameFromCoords(coords.lat, coords.lon);
+        const label = areaLabel || `GPS (${coords.lat.toFixed(2)}, ${coords.lon.toFixed(2)})`;
+        state.gpsCoords = { lat: coords.lat, lon: coords.lon, label };
+        activeLabel = label;
+        apiUrl = `https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(coords.lat)}&longitude=${encodeURIComponent(coords.lon)}&method=20`;
+      } catch {
+        if (forceGpsPrompt) {
+          alert("Akses lokasi GPS gagal atau belum diizinkan. Kembali memakai Kota Acuan.");
+          state.locationMode = "city";
+          saveState();
+          updateLocationModeButtons();
+        } else if (state.gpsCoords?.lat && state.gpsCoords?.lon) {
+          activeLabel =
+            state.gpsCoords.label ||
+            `GPS (${Number(state.gpsCoords.lat).toFixed(2)}, ${Number(state.gpsCoords.lon).toFixed(2)})`;
+          apiUrl = `https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(state.gpsCoords.lat)}&longitude=${encodeURIComponent(state.gpsCoords.lon)}&method=20`;
+        }
+      }
+    }
+
+    if (cityLabelEl) {
+      cityLabelEl.textContent = activeLabel;
+    }
+
+    const res = await fetch(apiUrl);
     const data = await res.json();
     if (data?.data?.timings) {
       todayTimings = data.data.timings;
