@@ -130,6 +130,35 @@
               <span id="sholat-city-label">Bekasi, Indonesia</span>
             </h2>
           </div>
+          
+<div class="flex flex-wrap items-center gap-2 mt-1">
+  <button
+    type="button"
+    id="btn-mode-gps"
+    onclick="setLocationMode('gps')"
+    class="text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition"
+  >
+    📍 Lokasi GPS
+  </button>
+  <button
+    type="button"
+    id="btn-mode-city"
+    onclick="setLocationMode('city')"
+    class="text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition"
+  >
+    🏙️ Kota Acuan
+  </button>
+  <button
+    type="button"
+    id="btn-refresh-gps"
+    onclick="refreshGpsLocation()"
+    class="text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition"
+  >
+    🔄 Perbarui GPS
+  </button>
+</div>
+          
+          
           <div class="bg-emerald-950/60 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-left sm:text-right">
             <div class="text-xs text-emerald-200">Menuju Waktu <strong id="next-prayer-name" class="text-amber-300">-</strong></div>
             <div id="countdown-timer" class="text-xl sm:text-2xl font-mono font-bold tracking-wider text-white">00:00:00</div>
