@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DKM NURUL YAQIN PT. STEP</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ==================== HALAMAN LOGIN ==================== -->
+  <section id="login-view" style="display: none;" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 sm:p-8">
+      <div class="text-center mb-6">
+        <img src="logo.png" alt="Logo Masjid Nurul Yaqin" class="w-20 h-20 rounded-2xl mx-auto mb-2 object-cover" onerror="this.style.display='none'" />
+        <h1 id="login-masjid-name" class="text-2xl font-bold text-slate-900">Masjid Nurul Yaqin PT STEP</h1>
+        <p class="text-sm text-slate-500 mt-1">Sistem Informasi DKM</p>
+      </div>
+
+      <!-- Pilihan Mode Login -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-6">
+        <button id="tab-jamaah" type="button" onclick="switchLoginTab('jamaah')"
+          class="py-2.5 text-sm font-semibold rounded-lg bg-emerald-700 text-white shadow transition">
+          Login Jama'ah
+        </button>
+        <button id="tab-admin" type="button" onclick="switchLoginTab('admin')"
+          class="py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+          Login Admin
+        </button>
+      </div>
+
+      <!-- Panel Login Jama'ah -->
+      <form id="jamaah-login-panel" onsubmit="handleJamaahLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Username Jama'ah</label>
+          <input id="jamaah-username" type="text" required placeholder="Masukan username jama'ah"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input id="jamaah-password" type="password" required placeholder="Masukan password"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <p id="jamaah-login-error" class="text-xs text-red-600 font-medium hidden"></p>
+        <button type="submit"
+          class="w-full py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow transition">
+          Masuk Sebagai Jama'ah
+        </button>
+      </form>
+
+      <!-- Panel Login Admin -->
+      <form id="admin-login-panel" onsubmit="handleAdminLogin(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Username / Email Admin</label>
+          <input id="admin-username" type="text" required placeholder="Username"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input id="admin-password" type="password" required placeholder="Masukan password"
+            class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <p id="login-error" class="text-xs text-red-600 font-medium hidden"></p>
+        <button type="submit"
+          class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow transition">
+          Masuk sebagai Admin
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== HALAMAN BERANDA ==================== -->
+  <div id="app-view" style="display: none;" class="hidden flex-1 flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-emerald-900 text-white sticky top-0 z-30 shadow-md">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="logo.png" alt="Logo Masjid" class="w-12 h-12 rounded-xl object-cover" onerror="this.style.display='none'" />
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 id="header-masjid-name" class="font-bold text-base sm:text-lg leading-tight">Masjid Nurul Yaqin PT STEP</h1>
+              <span id="role-badge" class="text-xs px-2 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100">
+                Jama'ah
+              </span>
+            </div>
+            <p id="header-date" class="text-xs text-emerald-200"></p>
+          </div>
+        </div>
+
+        <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-emerald-100">
+          <a href="#sec-sholat" class="hover:text-white transition">Jadwal Sholat</a>
+          <a href="#sec-kas" class="hover:text-white transition">Kas Masjid</a>
+          <a href="#sec-jumat" class="hover:text-white transition">Jadwal Jumat</a>
+          <a href="#sec-pengumuman" class="hover:text-white transition">Pengumuman</a>
+        </nav>
+
+        <button type="button" onclick="logout()"
+          class="text-xs sm:text-sm bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 px-3 py-1.5 rounded-lg font-medium transition">
+          Keluar / Ganti Akun
+        </button>
+      </div>
+    </header>
+
+    <!-- Konten Utama Beranda -->
+    <main class="max-w-6xl w-full mx-auto px-4 pt-6 pb-24 md:pb-14 space-y-6 flex-1">
+
+      <!-- 1. TAMPILAN JADWAL SHOLAT -->
+      <section id="sec-sholat" class="scroll-mt-32 bg-gradient-to-r from-emerald-800 to-teal-800 text-white rounded-2xl p-5 sm:p-6 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-emerald-600/50">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Jadwal Sholat Otomatis</p>
+            <h2 class="text-lg sm:text-xl font-bold mt-0.5">
+              <span id="sholat-city-label">Bekasi, Indonesia</span>
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 mt-1">
+            <button type="button" id="btn-mode-gps" onclick="setLocationMode('gps')"
+              class="text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition">
+              📍 Lokasi GPS
+            </button>
+            <button type="button" id="btn-mode-city" onclick="setLocationMode('city')"
+              class="text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition">
+              🏙️ Kota Acuan
+            </button>
+            <button type="button" id="btn-refresh-gps" onclick="refreshGpsLocation()"
+              class="text-xs px-2.5 py-1 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition">
+              🔄 Perbarui GPS
+            </button>
+          </div>
+
+          <div class="bg-emerald-950/60 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-left sm:text-right">
+            <div class="text-xs text-emerald-200">Menuju Waktu <strong id="next-prayer-name" class="text-amber-300">-</strong></div>
+            <div id="countdown-timer" class="text-xl sm:text-2xl font-mono font-bold tracking-wider text-white">00:00:00</div>
+          </div>
+        </div>
+
+        <!-- 5 Waktu Sholat -->
+        <div id="prayer-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4">
+          <!-- Diisi otomatis via JS -->
+        </div>
+
+<!-- Kartu QRIS Infaq Langsung di Bawah Jadwal Sholat -->
+<div class="mt-4 pt-4 border-t border-white/15">
+  <div class="bg-white text-slate-800 rounded-xl p-5 flex flex-col items-center text-center shadow">
+    <img id="qris-image" src="Qris DKM.jpg" alt="Kode QRIS Infaq Masjid"
+      class="w-60 h-60 sm:w-72 sm:h-72 object-contain rounded-lg bg-white p-2 border border-slate-200 mx-auto" />
+    <div class="mt-3 max-w-md">
+      <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">
+        💳 Infaq Digital QRIS
+      </p>
+      <p id="qris-merchant" class="mt-1 text-sm font-bold text-slate-900">
+        DKM MASJID NURUL YAQIN PT STEP
+      </p>
+      <p id="qris-nmid" class="text-xs text-slate-500">
+        NMID: ID1025428114140
+      </p>
+      <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
+        Buka aplikasi e-wallet atau m-banking Anda, lalu scan kode QRIS di atas untuk berinfaq.
+      </p>
+    </div>
+  </div>
+</div>
+
+        <!-- Panel Pengaturan Jadwal Sholat (Khusus Admin) -->
+        <div data-admin-only style="display: none;" class="hidden mt-5 pt-4 border-t border-emerald-600/50">
+          <form onsubmit="savePrayerSettings(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-slate-900">
+            <div>
+              <label class="block text-xs font-semibold text-emerald-100 mb-1">Kota (Inggris/Umum)</label>
+              <input id="input-city" type="text" required
+                class="w-full px-3 py-2 rounded-lg text-sm bg-white border border-emerald-300" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-100 mb-1">Negara</label>
+              <input id="input-country" type="text" required
+                class="w-full px-3 py-2 rounded-lg text-sm bg-white border border-emerald-300" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-100 mb-1">Koreksi Menit (Semua Waktu)</label>
+              <input id="input-offset" type="number" value="0"
+                class="w-full px-3 py-2 rounded-lg text-sm bg-white border border-emerald-300" />
+            </div>
+            <button type="submit"
+              class="w-full py-2 px-4 bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm rounded-lg transition">
+              Simpan &amp; Muat Ulang
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2 & 3. INFORMASI KAS + JADWAL IMAM & MUADZIN JUMAT -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+        <!-- INFORMASI KAS -->
+        <section id="sec-kas" class="scroll-mt-32 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+          <div>
+            <!-- Filter Rentang Tanggal Kas (Khusus Admin) -->
+            <div data-admin-only style="display: none;" class="hidden flex flex-wrap items-center gap-2 text-xs mb-3">
+              <label class="flex items-center gap-1.5 text-slate-600">
+                <span>Dari:</span>
+                <input type="date" id="kas-filter-dari" onchange="onKasFilterChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-800" />
+              </label>
+              <label class="flex items-center gap-1.5 text-slate-600">
+                <span>Sampai:</span>
+                <input type="date" id="kas-filter-sampai" onchange="onKasFilterChange()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-slate-800" />
+              </label>
+              <button type="button" onclick="resetFilterKas()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">
+                Reset Tanggal
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="text-lg font-bold text-slate-900">💰 Informasi Kas Masjid</h2>
+              <div class="flex flex-wrap gap-2">
+                <button data-admin-only style="display: none;" type="button" onclick="toggleForm('form-kas')"
+                  class="hidden text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+                  + Catat Kas
+                </button>
+                <button data-admin-only style="display: none;" type="button" onclick="downloadKasPDF()"
+                  class="hidden text-xs bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-3 py-1.5 rounded-lg transition">
+                  📄 Simpan PDF
+                </button>
+                <button data-admin-only style="display: none;" type="button" onclick="deleteSemuaKas()"
+                  class="hidden text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+                  🗑️ Hapus Semua
+                </button>
+              </div>
+            </div>
+
+            <!-- Ringkasan Saldo -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+              <p class="text-xs text-slate-500 font-medium">Saldo Kas Saat Ini</p>
+              <p id="kas-saldo" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">Rp 0</p>
+              <div class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-200 text-xs">
+                <div>
+                  <span class="text-slate-500 block">Total Pemasukan</span>
+                  <span id="kas-pemasukan" class="font-bold text-emerald-600 text-sm">Rp 0</span>
+                </div>
+                <div>
+                  <span class="text-slate-500 block">Total Pengeluaran</span>
+                  <span id="kas-pengeluaran" class="font-bold text-rose-600 text-sm">Rp 0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Form Input Kas (Admin) -->
+            <form id="form-kas" data-admin-only style="display: none;" onsubmit="addKasTransaction(event)"
+              class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 mb-4 space-y-3">
+              <div class="flex items-center gap-2 pt-2">
+                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                  Simpan Kas
+                </button>
+                <button type="button" onclick="cancelForm('form-kas')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+                  Batal
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="kas-tanggal" type="date" required
+                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+                <select id="kas-jenis" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                  <option value="pemasukan">Pemasukan (+)</option>
+                  <option value="pengeluaran">Pengeluaran (-)</option>
+                </select>
+              </div>
+              <input id="kas-nominal" type="number" min="100" required placeholder="Nominal (Rp)"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+              <input id="kas-keterangan" type="text" required placeholder="Keterangan (misal: Infak Jumat)"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </form>
+
+            <!-- Daftar Transaksi Terakhir -->
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Riwayat Transaksi</h3>
+            <ul id="kas-list" class="divide-y divide-slate-100 max-h-60 overflow-y-auto pr-1">
+              <!-- Diisi via JS -->
+            </ul>
+          </div>
+        </section>
+
+        <!-- JADWAL IMAM & MUADZIN JUMAT -->
+        <section id="sec-jumat" class="scroll-mt-32 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <h2 class="text-lg font-bold text-slate-900">🕌 Jadwal Imam &amp; Muadzin Jumat</h2>
+              <button data-admin-only style="display: none;" type="button" onclick="toggleForm('form-jumat')"
+                class="hidden text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+                + Tambah Jadwal
+              </button>
+            </div>
+
+            <!-- Form Tambah Jadwal Jumat (Admin) -->
+            <form id="form-jumat" data-admin-only style="display: none;" onsubmit="addJumatSchedule(event)"
+              class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 mb-4 space-y-3">
+              <div class="flex items-center gap-2 pt-2">
+                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                  Simpan Jadwal Jumat
+                </button>
+                <button type="button" onclick="cancelForm('form-jumat')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+                  Batal
+                </button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="jumat-tanggal" type="date" required
+                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+                <input id="jumat-khotib" type="text" required placeholder="Nama Khotib"
+                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="jumat-imam" type="text" required placeholder="Nama Imam"
+                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+                <input id="jumat-muadzin" type="text" required placeholder="Nama Muadzin"
+                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+              </div>
+            </form>
+
+            <div id="jumat-list" class="space-y-3 max-h-80 overflow-y-auto pr-1">
+              <!-- Diisi via JS -->
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 4. PENGUMUMAN TAKMIR -->
+      <section id="sec-pengumuman" class="scroll-mt-32 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">📢 Pengumuman Takmir</h2>
+            <p class="text-xs text-slate-500">Informasi kajian, kegiatan sosial, dan arahan pengurus masjid</p>
+          </div>
+          <button data-admin-only style="display: none;" type="button" onclick="toggleForm('form-pengumuman')"
+            class="hidden text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+            + Buat Pengumuman
+          </button>
+        </div>
+
+        <!-- Form Buat Pengumuman (Admin) -->
+        <form id="form-pengumuman" data-admin-only style="display: none;" onsubmit="addPengumuman(event)"
+          class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 mb-5 space-y-3">
+          <div class="flex items-center gap-2 pt-2">
+            <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+              Terbitkan Pengumuman
+            </button>
+            <button type="button" onclick="cancelForm('form-pengumuman')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+              Batal
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="pengumuman-judul" type="text" required placeholder="Judul Pengumuman"
+              class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            <select id="pengumuman-kategori" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <option value="Penting">Penting</option>
+              <option value="Kajian">Kajian</option>
+              <option value="Kegiatan">Kegiatan</option>
+              <option value="Sosial">Sosial</option>
+            </select>
+          </div>
+          <textarea id="pengumuman-isi" rows="3" required placeholder="Tulis isi pengumuman takmir..."
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></textarea>
+        </form>
+
+        <div id="pengumuman-list" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Diisi via JS -->
+        </div>
+      </section>
+
+      <!-- Pesan Takmir Berjalan di Paling Bawah -->
+      <div id="pesan-takmir-ticker" class="fixed bottom-9 inset-x-0 z-30 bg-emerald-950/95 text-white border-t border-emerald-700/70 shadow-lg backdrop-blur-sm">
+        <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-3">
+          <span class="shrink-0 text-[11px] sm:text-xs font-bold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">
+            🤲 Pesan Takmir
+          </span>
+          <div class="marquee-wrapper relative overflow-hidden flex-1">
+            <div class="marquee-track flex gap-12 whitespace-nowrap text-xs sm:text-sm text-emerald-50">
+              <span>
+                "Pengorbanan yang tidak pernah melahirkan penyesalan, hanyalah pengorbanan untuk agama. Dan satu-satunya hal yang layak diperjuangkan sampai mati adalah agama."
+              </span>
+              <span aria-hidden="true">
+                "Pengorbanan yang tidak pernah melahirkan penyesalan, hanyalah pengorbanan untuk agama. Dan satu-satunya hal yang layak diperjuangkan sampai mati adalah agama."
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Nav Khusus Mobile -->
+    <footer class="md:hidden bg-white border-t border-slate-200 sticky bottom-0 z-20">
+      <div class="grid grid-cols-4 text-center text-[11px] font-medium text-slate-600 py-2">
+        <a href="#sec-sholat" class="py-1 hover:text-emerald-700">🕰️ Sholat</a>
+        <a href="#sec-kas" class="py-1 hover:text-emerald-700">💰 Kas</a>
+        <a href="#sec-jumat" class="py-1 hover:text-emerald-700">🕌 Jumat</a>
+        <a href="#sec-pengumuman" class="py-1 hover:text-emerald-700">📢 Info</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Detail Pengumuman -->
+  <div id="modal-pengumuman" style="display: none;" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="modal-kategori" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mb-1"></span>
+          <h3 id="modal-judul" class="text-xl font-bold text-slate-900"></h3>
+          <p id="modal-tanggal" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <p id="modal-isi" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+      <div class="text-right pt-2">
+        <button type="button" onclick="closeModal()"
+          class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-xl">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cetak / Simpan PDF Laporan Kas -->
+  <div id="laporanKasBox" style="display: none;" class="hidden fixed inset-0 z-50 bg-white overflow-auto p-6">
+    <h2 class="text-lg font-bold text-center">LAPORAN KAS MASJID NURUL YAQIN PT. STEP</h2>
+    <p class="text-center text-xs text-slate-500 mb-4" id="laporanKasTanggal"></p>
+    <div id="laporanKasIsi" class="text-sm"></div>
+    <div class="flex gap-2 mt-6 print:hidden">
+      <button type="button" onclick="tutupLaporanKas()" class="flex-1 py-2 bg-slate-200 rounded-lg text-sm font-semibold">❌ Tutup</button>
+      <button type="button" onclick="window.print()" class="flex-1 py-2 bg-emerald-700 text-white rounded-lg text-sm font-semibold">🖨️ Cetak / Simpan PDF</button>
+    </div>
+    <p class="text-[11px] text-slate-400 mt-3 print:hidden">Di HP: klik Cetak -&gt; pilih "Simpan sebagai PDF" -&gt; Simpan.</p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
