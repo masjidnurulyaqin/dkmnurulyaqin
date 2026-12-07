@@ -851,7 +851,7 @@ function applyJamaahDisplayMode() {
   jamaahSlideInterval = setInterval(() => {
     jamaahSlideIndex = (jamaahSlideIndex + 1) % JAMAAH_SLIDES.length;
     renderActiveJamaahSlide();
-  }, 10000);
+  }, 4000);
 }
 
 function logout() {
