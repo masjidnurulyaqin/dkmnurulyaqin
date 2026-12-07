@@ -853,8 +853,48 @@ function applyJamaahDisplayMode() {
     renderActiveJamaahSlide();
   }, 4000);
 }
+// Fungsi Admin logout otomatis 
+const ADMIN_IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 menit
+let adminIdleTimer = null;
+let adminActivityBound = false;
+
+function stopAdminAutoLogout() {
+  if (adminIdleTimer) {
+    clearTimeout(adminIdleTimer);
+    adminIdleTimer = null;
+  }
+}
+
+function resetAdminIdleTimer() {
+  stopAdminAutoLogout();
+  if (state.role !== "admin") return;
+
+  adminIdleTimer = setTimeout(() => {
+    if (state.role === "admin") {
+      alert("Sesi admin berakhir otomatis karena tidak ada aktivitas selama 5 menit.");
+      logout();
+    }
+  }, ADMIN_IDLE_TIMEOUT_MS);
+}
+
+function bindAdminActivityListeners() {
+  if (adminActivityBound) return;
+  adminActivityBound = true;
+
+  const events = ["pointerdown", "keydown", "scroll", "touchstart"];
+  const onActivity = () => {
+    if (state.role === "admin") {
+      resetAdminIdleTimer();
+    }
+  };
+
+  events.forEach((evt) => {
+    document.addEventListener(evt, onActivity, { passive: true });
+  });
+}
 
 function logout() {
+  stopAdminAutoLogout();
   stopJamaahSlideshow();
   state.role = null;
   state.adminUsername = null;
@@ -888,6 +928,12 @@ function showApp() {
   }
 
   const isAdmin = state.role === "admin";
+  if (isAdmin) {
+    bindAdminActivityListeners();
+    resetAdminIdleTimer();
+  } else {
+    stopAdminAutoLogout();
+  }
   const badge = document.getElementById("role-badge");
   if (badge) {
     badge.textContent = isSuperadmin() ? "Superadmin" : isAdmin ? "Admin Takmir" : "Jama'ah";
