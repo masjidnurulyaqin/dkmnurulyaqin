@@ -135,6 +135,35 @@ const supabaseClient =
 function isCloudReady() {
   return Boolean(supabaseClient);
 }
+// Supabase setting slideshow 
+async function fetchJamaahDisplayModeFromDB() {
+  if (!supabaseClient) return null;
+
+  const { data, error } = await supabaseClient
+    .from("app_settings")
+    .select("value")
+    .eq("key", "jamaah_display_mode")
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data.value === "slideshow" ? "slideshow" : "normal";
+}
+
+async function saveJamaahDisplayModeToDB(mode) {
+  if (!supabaseClient) return;
+
+  const normalizedMode = mode === "slideshow" ? "slideshow" : "normal";
+  await supabaseClient
+    .from("app_settings")
+    .upsert(
+      {
+        key: "jamaah_display_mode",
+        value: normalizedMode,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: "key" }
+    );
+}
 
 async function syncOnlineData() {
   if (!isCloudReady()) {
@@ -162,7 +191,13 @@ async function syncOnlineData() {
     if (!pengumumanRes.error && Array.isArray(pengumumanRes.data)) {
       state.pengumuman = dedupeById(pengumumanRes.data);
     }
-
+    const dbMode = await fetchJamaahDisplayModeFromDB();
+    if (dbMode && dbMode !== state.jamaahDisplayMode) {
+      state.jamaahDisplayMode = dbMode;
+      updateSuperadminDisplayControls();
+      applyJamaahDisplayMode();
+        }
+    
     saveState();
   } catch (err) {
     console.warn("Gagal sinkronisasi Supabase, memakai cache lokal:", err);
@@ -643,13 +678,16 @@ function updateSuperadminDisplayControls() {
   }
 }
 
-function setJamaahDisplayMode(mode) {
+async function setJamaahDisplayMode(mode) {
   if (!isSuperadmin()) return;
-  state.jamaahDisplayMode = mode === "slideshow" ? "slideshow" : "normal";
+  const normalizedMode = mode === "slideshow" ? "slideshow" : "normal";
+  state.jamaahDisplayMode = normalizedMode;
   saveState();
   updateSuperadminDisplayControls();
   applyJamaahDisplayMode();
+  await saveJamaahDisplayModeToDB(normalizedMode);
 }
+
 
 const JAMAAH_SLIDES = ["qris", "kas", "jumat", "pengumuman"];
 
