@@ -767,6 +767,62 @@ function renderPengumumanSlideshowFocus() {
     </article>
   `;
 }
+//Urutan Slideshow
+function getJamaahSlideQueue() {
+  const queue = [
+    { type: "qris" },
+    { type: "kas" },
+    { type: "jumat" }
+  ];
+
+  if (Array.isArray(state.pengumuman) && state.pengumuman.length > 0) {
+    state.pengumuman.forEach((_, idx) => {
+      queue.push({ type: "pengumuman", pengumumanIndex: idx });
+    });
+  } else {
+    queue.push({ type: "pengumuman", pengumumanIndex: 0 });
+  }
+
+  return queue;
+}
+
+function renderPengumumanSlideByIndex(idx) {
+  const listEl = document.getElementById("pengumuman-list");
+  if (!listEl) return;
+
+  setPengumumanFullLayout(true);
+
+  if (!state.pengumuman || !state.pengumuman.length) {
+    listEl.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">Belum ada pengumuman takmir.</p>`;
+    return;
+  }
+
+  const item = state.pengumuman[idx] || state.pengumuman[0];
+
+  listEl.innerHTML = `
+    <article class="border-2 border-emerald-200 rounded-2xl p-6 sm:p-8 bg-emerald-50/40 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-emerald-700 text-white">
+          ${item.kategori}
+        </span>
+        <span class="text-xs sm:text-sm text-slate-500 font-medium">
+          ${formatTanggalIndo(item.tanggal)} (${idx + 1}/${state.pengumuman.length})
+        </span>
+      </div>
+      <h3 class="font-extrabold text-slate-900 text-xl sm:text-2xl leading-snug">
+        ${item.judul}
+      </h3>
+      ${
+        item.gambar_url
+          ? `<img src="${item.gambar_url}" alt="${item.judul}" class="w-full max-h-96 object-contain rounded-xl border border-emerald-200 bg-white" />`
+          : ""
+      }
+      <p class="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-line">
+        ${item.isi}
+      </p>
+    </article>
+  `;
+}
 
 function renderActiveJamaahSlide() {
   const qrisCard =
@@ -777,12 +833,15 @@ function renderActiveJamaahSlide() {
   const kasJumatGrid = kasSec?.parentElement || jumatSec?.parentElement;
   const pengumumanSec = document.getElementById("sec-pengumuman");
 
-  const activeSlide = JAMAAH_SLIDES[jamaahSlideIndex % JAMAAH_SLIDES.length];
-  const showKasOrJumat = activeSlide === "kas" || activeSlide === "jumat";
-  const showPengumuman = activeSlide === "pengumuman";
+  const queue = getJamaahSlideQueue();
+  const currentSlide = queue[jamaahSlideIndex % queue.length];
+  const activeType = currentSlide.type;
+
+  const showKasOrJumat = activeType === "kas" || activeType === "jumat";
+  const showPengumuman = activeType === "pengumuman";
 
   if (qrisCard) {
-    const show = activeSlide === "qris";
+    const show = activeType === "qris";
     qrisCard.classList.toggle("hidden", !show);
     qrisCard.style.display = show ? "" : "none";
   }
@@ -791,12 +850,12 @@ function renderActiveJamaahSlide() {
     kasJumatGrid.style.display = showKasOrJumat ? "" : "none";
   }
   if (kasSec) {
-    const showKas = activeSlide === "kas";
+    const showKas = activeType === "kas";
     kasSec.classList.toggle("hidden", !showKas);
     kasSec.style.display = showKas ? "" : "none";
   }
   if (jumatSec) {
-    const showJumat = activeSlide === "jumat";
+    const showJumat = activeType === "jumat";
     jumatSec.classList.toggle("hidden", !showJumat);
     jumatSec.style.display = showJumat ? "" : "none";
   }
@@ -806,7 +865,7 @@ function renderActiveJamaahSlide() {
   }
 
   if (showPengumuman) {
-    renderPengumumanSlideshowFocus();
+    renderPengumumanSlideByIndex(currentSlide.pengumumanIndex);
   } else {
     setPengumumanFullLayout(false);
     renderPengumuman();
@@ -846,13 +905,14 @@ function applyJamaahDisplayMode() {
   }
 
   jamaahSlideIndex = 0;
-  slideshowPengumumanCursor = 0;
   renderActiveJamaahSlide();
   jamaahSlideInterval = setInterval(() => {
-    jamaahSlideIndex = (jamaahSlideIndex + 1) % JAMAAH_SLIDES.length;
+    const queue = getJamaahSlideQueue();
+    jamaahSlideIndex = (jamaahSlideIndex + 1) % queue.length;
     renderActiveJamaahSlide();
-  }, 4000);
+  }, 5000);
 }
+
 // Fungsi Admin logout otomatis 
 const ADMIN_IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 menit
 let adminIdleTimer = null;
