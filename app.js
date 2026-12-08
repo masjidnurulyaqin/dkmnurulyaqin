@@ -153,7 +153,7 @@ async function saveJamaahDisplayModeToDB(mode) {
   if (!supabaseClient) return;
 
   const normalizedMode = mode === "slideshow" ? "slideshow" : "normal";
-  await supabaseClient
+  const { error } = await supabaseClient
     .from("app_settings")
     .upsert(
       {
@@ -163,6 +163,11 @@ async function saveJamaahDisplayModeToDB(mode) {
       },
       { onConflict: "key" }
     );
+
+  if (error) {
+    console.warn("Gagal menyimpan mode slideshow ke app_settings:", error.message);
+    alert("Gagal menyimpan mode ke Supabase: " + error.message);
+  }
 }
 
 async function syncOnlineData() {
@@ -653,9 +658,6 @@ function updateSuperadminDisplayControls() {
     panel.classList.toggle("hidden", !showPanel);
     panel.style.display = showPanel ? "" : "none";
   }
-  if (showPanel) {
-    renderLoginLogsPanel();
-  }
 
   const mode = state.jamaahDisplayMode || "normal";
   if (normalBtn) {
@@ -677,6 +679,7 @@ function updateSuperadminDisplayControls() {
         : "Mode aktif: Normal (Semua bagian tampil sekaligus)";
   }
 }
+
 
 async function setJamaahDisplayMode(mode) {
   if (!isSuperadmin()) return;
