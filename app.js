@@ -638,7 +638,7 @@ function updateSuperadminDisplayControls() {
   if (statusEl) {
     statusEl.textContent =
       mode === "slideshow"
-        ? "Mode aktif: Slideshow 10 detik (QRIS → Kas → Jumat → Pengumuman)"
+        ? "Mode aktif: Slideshow 5 detik (QRIS → Kas → Jumat → Pengumuman)"
         : "Mode aktif: Normal (Semua bagian tampil sekaligus)";
   }
 }
