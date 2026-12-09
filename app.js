@@ -1074,8 +1074,11 @@ function showApp() {
   renderInlineQris();
   renderKas();
   renderJumat();
-  renderPengumuman();
+  renderPengumuman();  
   updateSuperadminDisplayControls();
+  if (isSuperadmin()) {
+    renderLoginLogsPanel();
+  }
   applyJamaahDisplayMode();
   fetchPrayerTimes();
   syncOnlineData();
