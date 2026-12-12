@@ -1283,7 +1283,7 @@ async function setLocationMode(mode) {
 async function getLocationNameFromCoords(lat, lon) {
   const fallbackCoordLabel = `GPS (${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)})`;
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=12&addressdetails=1`;
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=14&addressdetails=1`;
     const res = await fetch(url, {
       headers: {
         Accept: "application/json"
@@ -1293,27 +1293,30 @@ async function getLocationNameFromCoords(lat, lon) {
 
     const data = await res.json();
     const addr = data?.address || {};
-    const area =
-      addr.city ||
-      addr.county ||
-      addr.regency ||
-      addr.municipality ||
-      addr.town ||
-      addr.village ||
+
+    const kec =
+      addr.subdistrict ||
+      addr.city_district ||
+      addr.district ||
       addr.suburb ||
       "";
-    const region = addr.state || "";
+    const kabKota =
+      addr.city ||
+      addr.regency ||
+      addr.county ||
+      addr.municipality ||
+      "";
 
-    if (area && region) return `${area}, ${region}`;
-    if (area) return area;
-    if (data?.display_name) {
-      return data.display_name.split(",").slice(0, 2).map((s) => s.trim()).join(", ");
-    }
+    if (kec && kabKota) return `Kec. ${kec.replace(/^Kec\.?\s*/i, "")}, ${kabKota}`;
+    if (kec) return `Kec. ${kec.replace(/^Kec\.?\s*/i, "")}`;
+    if (kabKota) return kabKota;
+
     return fallbackCoordLabel;
   } catch {
     return fallbackCoordLabel;
   }
 }
+
 
 function getCurrentGpsPosition(timeoutMs = 8000, ignoreCache = false) {
   return new Promise((resolve, reject) => {
