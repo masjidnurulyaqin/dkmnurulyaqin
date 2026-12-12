@@ -383,28 +383,27 @@ async function deletePengumumanOnline(id) {
 // =========================================================================
 // AUTENTIKASI, PERAN & PENGATURAN TAMPILAN JAMAAH
 // =========================================================================
-
 function detectDeviceSummary() {
   const ua = navigator.userAgent || "";
-  const isMobileByUa = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua);
-  const isTabletByUa = /iPad|Tablet/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  const isTablet = /iPad|Tablet/i.test(ua) || (isAndroid && !/Mobile/i.test(ua));
   const isMobileByData = navigator.userAgentData?.mobile;
 
   let deviceType = "Laptop / PC";
-  if (typeof isMobileByData === "boolean") {
-    deviceType = isMobileByData ? "HP / Mobile" : "Laptop / PC";
-  } else if (isTabletByUa) {
-    deviceType = "Tablet";
-  } else if (isMobileByUa) {
+  if (isMobileByData === true || isAndroid || /iPhone|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)) {
     deviceType = "HP / Mobile";
+  } else if (isTablet) {
+    deviceType = "Tablet";
   }
 
   let osLabel = "Perangkat Lain";
-  if (/Android/i.test(ua)) osLabel = "Android";
-  else if (/iPhone|iPad|iPod/i.test(ua)) osLabel = "iOS";
+  if (isAndroid) osLabel = "Android";
+  else if (isIOS) osLabel = "iOS";
   else if (/Windows/i.test(ua)) osLabel = "Windows";
   else if (/Mac OS X|Macintosh/i.test(ua)) osLabel = "macOS";
-  else if (/Linux/i.test(ua)) osLabel = "Linux";
+  else if (/CrOS/i.test(ua)) osLabel = "ChromeOS";
+  else if (/Linux/i.test(ua) && !/X11; Linux x86_64/i.test(ua)) osLabel = "Linux";
 
   return {
     deviceType,
