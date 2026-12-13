@@ -1672,7 +1672,10 @@ function downloadKasPDF() {
     </table>
     <br><br><p>Mengetahui, Ketua Takmir Masjid Nurul Yaqin</p><br><br><br><p>___________________</p>
   `;
-  document.getElementById("laporanKasBox").classList.remove("hidden");
+  setElementVisible(
+  document.getElementById("laporanKasBox"),
+  true
+);
 }
 
 async function addKasTransaction(e) {
@@ -1742,7 +1745,10 @@ async function deleteSemuaKas() {
 }
 
 function tutupLaporanKas() {
-  document.getElementById("laporanKasBox").classList.add("hidden");
+  setElementVisible(
+    document.getElementById("laporanKasBox"),
+    false
+  );
 }
 
 // =========================================================================
