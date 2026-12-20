@@ -275,7 +275,9 @@ async function handleJamaahLogin(e) {
 
     const actorLabel = profile.nama || data.user.email || identifier;
     await recordLoginAudit(actorLabel, profile.role || "jamaah");
-updateUserGreeting(profile?.nama || profile?.username);
+const greetingName = profile?.nama || profile?.username || data.user.email || "";
+state.userGreetingName = greetingName;
+updateUserGreeting(greetingName);
 
     saveState();
     showApp();
@@ -339,7 +341,10 @@ async function handleAdminLogin(e) {
         : (profile.nama || data.user.email);
 
     await recordLoginAudit(data.user.email, profile.role);
-    updateUserGreeting(profile?.nama || profile?.username);
+    const greetingName = profile?.nama || profile?.username || data.user.email || "";
+state.userGreetingName = greetingName;
+updateUserGreeting(greetingName);
+
 
     saveState();
     showApp();
@@ -374,6 +379,7 @@ function resetAdminIdleTimer() {
   adminIdleTimer = setTimeout(() => {
     if (state.role === "admin") {
       alert("Sesi admin berakhir otomatis karena tidak ada aktivitas selama 2 menit.");
+      state.userGreetingName = null;
       updateUserGreeting(null);
 
       logout();
@@ -416,10 +422,10 @@ async function logout() {
   }
 
   state.role = null;
-  state.adminUsername = null;
-  updateUserGreeting(null);
-
-  saveState();
+state.adminUsername = null;
+state.userGreetingName = null;
+updateUserGreeting(null);
+saveState();
 
   if (countdownInterval) clearInterval(countdownInterval);
 
@@ -576,6 +582,8 @@ function showApp() {
   applyJamaahDisplayMode();
   fetchPrayerTimes();
   syncOnlineData();
+  updateUserGreeting(state.role ? state.userGreetingName : null);
+
 }
 
 // =========================================================================
