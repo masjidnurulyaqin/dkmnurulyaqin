@@ -196,6 +196,8 @@ async function handleJamaahRegister(e) {
       options: {
         data: {
           nama: nama,
+          full_name: nama,
+          display_name: nama,
           username: username,
           no_hp: phoneClean
         }
