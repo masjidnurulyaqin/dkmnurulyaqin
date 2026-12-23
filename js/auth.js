@@ -151,6 +151,8 @@ function showJamaahLoginView() {
 async function handleJamaahRegister(e) {
   e.preventDefault();
 
+  const form = e.currentTarget || document.getElementById("jamaah-register-panel");
+  const submitBtn = form?.querySelector('button[type="submit"]');
   const nama = document.getElementById("register-nama").value.trim();
   const username = document.getElementById("register-username").value.trim().toLowerCase();
   const contact = document.getElementById("register-email").value.trim();
@@ -187,9 +189,11 @@ async function handleJamaahRegister(e) {
   }
 
   const phoneClean = isPhone ? normalizePhone(contact) : "";
-  const authEmail = isPhone ? `${phoneClean}@hp.dkm.local` : contact;
+  const authEmail = isPhone ? `${phoneClean}@hp.dkm.local` : contact.toLowerCase();
 
   try {
+    if (submitBtn) submitBtn.disabled = true;
+
     const { error } = await supabaseClient.auth.signUp({
       email: authEmail,
       password: password,
@@ -212,23 +216,20 @@ async function handleJamaahRegister(e) {
         : "Pendaftaran berhasil dikirim. Silakan periksa email Anda untuk konfirmasi akun (atau langsung login jika konfirmasi email dimatikan)."
     );
 
-    document.getElementById("jamaah-register-panel").reset();
+    form?.reset();
     showJamaahLogin();
   } catch (error) {
     if (errEl) {
       errEl.textContent = formatRegisterErrorMessage(error);
       errEl.classList.remove("hidden");
     }
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
-
 }
 
 // =========================================================================
-// LOGIN JAMAAH MELALUI SUPABASE
-// =========================================================================
-
-// =========================================================================
-// LOGIN JAMAAH MELALUI SUPABASE
+// LOGIN JAMAAH & ADMIN MELALUI SUPABASE
 // =========================================================================
 
 async function handleJamaahLogin(e) {
@@ -277,9 +278,10 @@ async function handleJamaahLogin(e) {
 
     const actorLabel = profile.nama || data.user.email || identifier;
     await recordLoginAudit(actorLabel, profile.role || "jamaah");
-const greetingName = profile?.nama || profile?.username || data.user.email || "";
-state.userGreetingName = greetingName;
-updateUserGreeting(greetingName);
+
+    const greetingName = profile?.nama || profile?.username || data.user.email || "";
+    state.userGreetingName = greetingName;
+    updateUserGreeting(greetingName);
 
     saveState();
     showApp();
@@ -290,6 +292,7 @@ updateUserGreeting(greetingName);
     }
   }
 }
+
 async function handleAdminLogin(e) {
   e.preventDefault();
 
@@ -343,10 +346,10 @@ async function handleAdminLogin(e) {
         : (profile.nama || data.user.email);
 
     await recordLoginAudit(data.user.email, profile.role);
-    const greetingName = profile?.nama || profile?.username || data.user.email || "";
-state.userGreetingName = greetingName;
-updateUserGreeting(greetingName);
 
+    const greetingName = profile?.nama || profile?.username || data.user.email || "";
+    state.userGreetingName = greetingName;
+    updateUserGreeting(greetingName);
 
     saveState();
     showApp();
@@ -424,10 +427,10 @@ async function logout() {
   }
 
   state.role = null;
-state.adminUsername = null;
-state.userGreetingName = null;
-updateUserGreeting(null);
-saveState();
+  state.adminUsername = null;
+  state.userGreetingName = null;
+  updateUserGreeting(null);
+  saveState();
 
   if (countdownInterval) clearInterval(countdownInterval);
 
@@ -441,6 +444,8 @@ saveState();
     superadminPanel.innerHTML = "";
     setElementVisible(superadminPanel, false);
   }
+
+  closeSuperadminUserModal();
 
   if (appView) {
     setElementVisible(appView, true);
@@ -579,13 +584,13 @@ function showApp() {
   if (isSuperadmin()) {
     renderLoginLogsPanel();
   }
+  syncSuperadminUserPanel();
 
   applyBackgroundStyles();
   applyJamaahDisplayMode();
   fetchPrayerTimes();
   syncOnlineData();
   updateUserGreeting(state.role ? state.userGreetingName : null);
-
 }
 
 // =========================================================================
@@ -665,6 +670,7 @@ async function recordLoginAudit(username, role) {
     console.warn("Gagal mencatat log login:", err);
   }
 }
+
 async function loadLoginLogsOnline(limit = 50) {
   if (!isCloudReady()) return [];
 
@@ -794,9 +800,16 @@ async function handleClearAllLoginLogs() {
   }
 }
 
-// SUPERADMIN
+// =========================================================================
+// SUPERADMIN PANEL & KELOLA USER (MODAL OVERLAY + EDGE FUNCTION)
+// =========================================================================
+
 function isSuperadmin() {
   return state.role === "admin" && state.adminUsername === "superadmin";
+}
+
+function isSuperadminRole() {
+  return typeof isSuperadmin === "function" && isSuperadmin();
 }
 
 function renderSuperadminPanelSkeleton() {
@@ -828,6 +841,10 @@ function renderSuperadminPanelSkeleton() {
           class="text-xs px-3 py-1.5 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition">
           🔁 Slideshow 5 detik
         </button>
+        <button type="button" onclick="openSuperadminUserModal()"
+          class="text-xs px-3 py-1.5 rounded-lg font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow transition">
+          👑 Kelola User
+        </button>
       </div>
     </div>
 
@@ -858,6 +875,293 @@ function renderSuperadminPanelSkeleton() {
       </div>
     </div>
   `;
+}
+
+function openSuperadminUserModal() {
+  if (!isSuperadminRole()) return;
+
+  const panel = document.getElementById("superadmin-user-panel");
+  if (!panel) return;
+
+  panel.classList.remove("hidden");
+  panel.style.display = "flex";
+  document.body.classList.add("overflow-hidden");
+  loadSuperadminUsers();
+}
+
+function closeSuperadminUserModal() {
+  const panel = document.getElementById("superadmin-user-panel");
+  if (!panel) return;
+
+  toggleAddUserForm(false);
+  panel.classList.add("hidden");
+  panel.style.display = "none";
+  document.body.classList.remove("overflow-hidden");
+}
+
+function syncSuperadminUserPanel() {
+  if (!isSuperadminRole()) {
+    closeSuperadminUserModal();
+  }
+}
+
+function toggleAddUserForm(forceShow) {
+  const form = document.getElementById("sa-add-user-form");
+  const errEl = document.getElementById("sa-new-error");
+  if (!form) return;
+
+  const shouldShow =
+    typeof forceShow === "boolean"
+      ? forceShow
+      : form.classList.contains("hidden");
+
+  form.classList.toggle("hidden", !shouldShow);
+  if (errEl) {
+    errEl.classList.add("hidden");
+    errEl.textContent = "";
+  }
+}
+
+async function callManageUsersFunction(payload) {
+  if (!isCloudReady()) {
+    throw new Error("Koneksi Supabase belum tersedia.");
+  }
+
+  const { data: sessionData, error: sessionErr } = await supabaseClient.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (sessionErr || !token) {
+    throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
+  }
+
+  const { data, error } = await supabaseClient.functions.invoke("manage-users", {
+    body: payload,
+    headers: { Authorization: `Bearer ${token}` }
+  });
+
+  if (error) {
+    throw new Error(error.message || "Gagal memanggil Edge Function manage-users.");
+  }
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+async function handleCreateSuperadminUser(e) {
+  e.preventDefault();
+  if (!isSuperadminRole()) return;
+
+  const form = document.getElementById("sa-add-user-form");
+  const submitBtn = document.getElementById("sa-new-submit");
+  const errEl = document.getElementById("sa-new-error");
+
+  const nama = document.getElementById("sa-new-nama").value.trim();
+  const username = document.getElementById("sa-new-username").value.trim().toLowerCase();
+  const contact = document.getElementById("sa-new-contact").value.trim();
+  const password = document.getElementById("sa-new-password").value;
+  const role = document.getElementById("sa-new-role").value;
+
+  if (errEl) {
+    errEl.classList.add("hidden");
+    errEl.textContent = "";
+  }
+
+  if (!/^[a-z0-9_.-]{3,24}$/.test(username)) {
+    if (errEl) {
+      errEl.textContent = "Username 3–24 karakter, hanya huruf kecil, angka, titik, atau underscore.";
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+
+  const isPhone = isPhoneNumberInput(contact);
+  const isEmail = contact.includes("@");
+  if (!isPhone && !isEmail) {
+    if (errEl) {
+      errEl.textContent = "Masukkan email valid atau nomor HP (misal 08123456789).";
+      errEl.classList.remove("hidden");
+    }
+    return;
+  }
+
+  const phoneClean = isPhone ? normalizePhone(contact) : "";
+  const email = isPhone ? `${phoneClean}@hp.dkm.local` : contact.toLowerCase();
+
+  try {
+    if (submitBtn) submitBtn.disabled = true;
+
+    const res = await callManageUsersFunction({
+      action: "create_user",
+      email,
+      password,
+      nama,
+      username,
+      no_hp: phoneClean,
+      role
+    });
+
+    alert(res?.message || "User baru berhasil dibuat.");
+    form?.reset();
+    toggleAddUserForm(false);
+    loadSuperadminUsers();
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent = err.message || "Gagal menambah user.";
+      errEl.classList.remove("hidden");
+    }
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
+async function resetSuperadminUserPassword(userId, labelName) {
+  if (!isSuperadminRole()) return;
+
+  const newPassword = prompt(`Masukkan password baru untuk ${labelName || "user"} (minimal 8 karakter):`);
+  if (newPassword === null) return;
+
+  if (newPassword.length < 8) {
+    alert("Password minimal 8 karakter.");
+    return;
+  }
+
+  try {
+    const res = await callManageUsersFunction({
+      action: "reset_password",
+      userId,
+      newPassword
+    });
+    alert(res?.message || "Password berhasil direset.");
+  } catch (err) {
+    alert("Gagal reset password: " + err.message);
+  }
+}
+
+async function deleteSuperadminUser(userId, labelName) {
+  if (!isSuperadminRole()) return;
+
+  if (!confirm(`Hapus permanen user "${labelName || userId}" dari Auth & profiles?`)) {
+    return;
+  }
+
+  try {
+    const res = await callManageUsersFunction({
+      action: "delete_user",
+      userId
+    });
+    alert(res?.message || "User berhasil dihapus.");
+    loadSuperadminUsers();
+  } catch (err) {
+    alert("Gagal menghapus user: " + err.message);
+  }
+}
+
+async function loadSuperadminUsers() {
+  const tbody = document.getElementById("superadmin-users-tbody");
+  const statusEl = document.getElementById("superadmin-user-status");
+  if (!tbody || !isSuperadminRole()) return;
+
+  if (!isCloudReady()) {
+    if (statusEl) statusEl.textContent = "Koneksi Supabase belum tersedia.";
+    return;
+  }
+
+  if (statusEl) statusEl.textContent = "Memuat daftar user...";
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("id, nama, username, no_hp, role")
+    .order("nama", { ascending: true });
+
+  if (error) {
+    if (statusEl) statusEl.textContent = "Gagal memuat user: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="py-3 px-3 text-slate-500">Belum ada data user.</td></tr>';
+    if (statusEl) statusEl.textContent = "Total: 0 user.";
+    return;
+  }
+
+  tbody.innerHTML = data.map((u) => {
+    const safeId = escapeAuthHtml(u.id);
+    const safeNama = escapeAuthHtml(u.nama || "");
+    const safeUser = escapeAuthHtml(u.username || "");
+    const safeHp = escapeAuthHtml(u.no_hp || "");
+    const roleVal = u.role || "jamaah";
+    const labelName = u.nama || u.username || "";
+
+    return `
+      <tr data-user-id="${safeId}">
+        <td class="py-2 px-2.5">
+          <input type="text" class="sa-nama w-full min-w-[140px] px-2.5 py-1.5 border border-slate-300 rounded-lg" value="${safeNama}">
+        </td>
+        <td class="py-2 px-2.5">
+          <input type="text" class="sa-username w-full min-w-[115px] px-2.5 py-1.5 border border-slate-300 rounded-lg" value="${safeUser}">
+        </td>
+        <td class="py-2 px-2.5">
+          <input type="text" class="sa-hp w-full min-w-[130px] px-2.5 py-1.5 border border-slate-300 rounded-lg" value="${safeHp}">
+        </td>
+        <td class="py-2 px-2.5">
+          <select class="sa-role w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white">
+            <option value="jamaah" ${roleVal === "jamaah" ? "selected" : ""}>jamaah</option>
+            <option value="admin" ${roleVal === "admin" ? "selected" : ""}>admin</option>
+            <option value="superadmin" ${roleVal === "superadmin" ? "selected" : ""}>superadmin</option>
+          </select>
+        </td>
+        <td class="py-2 px-2.5 whitespace-nowrap">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="saveSuperadminUser('${escapeJsAttr(u.id)}')"
+              class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-2.5 py-1 rounded-lg">
+              Simpan
+            </button>
+            <button type="button" onclick="resetSuperadminUserPassword('${escapeJsAttr(u.id)}', '${escapeJsAttr(labelName)}')"
+              class="text-xs bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-2.5 py-1 rounded-lg">
+              Reset Sandi
+            </button>
+            <button type="button" onclick="deleteSuperadminUser('${escapeJsAttr(u.id)}', '${escapeJsAttr(labelName)}')"
+              class="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold px-2.5 py-1 rounded-lg">
+              Hapus
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  if (statusEl) statusEl.textContent = `Total: ${data.length} user.`;
+}
+
+async function saveSuperadminUser(userId) {
+  if (!isSuperadminRole()) {
+    alert("Akses ditolak: khusus Superadmin.");
+    return;
+  }
+
+  const rows = Array.from(document.querySelectorAll("#superadmin-users-tbody tr[data-user-id]"));
+  const row = rows.find((tr) => tr.dataset.userId === String(userId));
+  if (!row) return;
+
+  const payload = {
+    nama: row.querySelector(".sa-nama").value.trim(),
+    username: row.querySelector(".sa-username").value.trim(),
+    no_hp: row.querySelector(".sa-hp").value.trim(),
+    role: row.querySelector(".sa-role").value
+  };
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .update(payload)
+    .eq("id", userId);
+
+  if (error) {
+    alert("Gagal menyimpan perubahan user: " + error.message);
+    return;
+  }
+
+  alert("Data profil & role user berhasil diperbarui.");
+  loadSuperadminUsers();
 }
 
 // =========================================================================
@@ -969,19 +1273,21 @@ document.addEventListener("click", (e) => {
   btn.querySelector("[data-eye-open]")?.classList.toggle("hidden", show);
   btn.querySelector("[data-eye-closed]")?.classList.toggle("hidden", !show);
 });
+
 function updateUserGreeting(nama) {
-  const greetingEl = document.getElementById('user-greeting');
-  const nameEl = document.getElementById('user-greeting-name');
+  const greetingEl = document.getElementById("user-greeting");
+  const nameEl = document.getElementById("user-greeting-name");
   if (!greetingEl || !nameEl) return;
 
   if (nama && String(nama).trim()) {
     nameEl.textContent = String(nama).trim();
-    greetingEl.classList.remove('hidden');
+    greetingEl.classList.remove("hidden");
   } else {
-    nameEl.textContent = '';
-    greetingEl.classList.add('hidden');
+    nameEl.textContent = "";
+    greetingEl.classList.add("hidden");
   }
 }
+
 function formatRegisterErrorMessage(error) {
   const rawMessage = String(error?.message || "").trim();
 
