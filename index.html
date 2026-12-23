@@ -32,126 +32,127 @@
         </button>
       </div>
 
-     <!-- Panel Login Jama'ah -->
-     <form id="jamaah-login-panel" onsubmit="handleJamaahLogin(event)" class="space-y-4">  <div>
-  <label class="block text-sm font-medium text-slate-700 mb-1">
-    Email / Username
-  </label>
-  <input id="jamaah-email" type="text" required
-    placeholder="Masukkan email atau username"
-    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-</div>
- <!-- 1. Login Jama'ah (#jamaah-password) -->
-<div class="relative">
-  <input id="jamaah-password" type="password" required
-    placeholder="Masukkan password"
-    class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-  <button type="button" data-toggle-password="jamaah-password" aria-label="Tampilkan password" aria-pressed="false"
-    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
-    <span data-eye-open>👁️</span>
-    <span data-eye-closed class="hidden">🙈</span>
-  </button>
-</div>
-  <p id="jamaah-login-error" class="text-xs text-red-600 font-medium hidden"></p>
-  <button type="submit"
-class="w-full py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow transition">
-Masuk Sebagai Jama'ah
-</button>
-<!-- LUPA PASSWORD -->
-<button type="button" onclick="resetJamaahPassword()"
-  class="w-full py-2 text-sm text-emerald-700 font-semibold hover:underline">
-  Lupa Password?
-</button>
+      <!-- Panel Login Jama'ah -->
+      <form id="jamaah-login-panel" onsubmit="handleJamaahLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">
+            Email / Username
+          </label>
+          <input id="jamaah-email" type="text" required
+            placeholder="Masukkan email atau username"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <!-- 1. Login Jama'ah (#jamaah-password) -->
+        <div class="relative">
+          <input id="jamaah-password" type="password" required
+            placeholder="Masukkan password"
+            class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <button type="button" data-toggle-password="jamaah-password" aria-label="Tampilkan password" aria-pressed="false"
+            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+            <span data-eye-open>👁️</span>
+            <span data-eye-closed class="hidden">🙈</span>
+          </button>
+        </div>
+        <p id="jamaah-login-error" class="text-xs text-red-600 font-medium hidden"></p>
+        <button type="submit"
+          class="w-full py-3 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow transition">
+          Masuk Sebagai Jama'ah
+        </button>
+        <!-- LUPA PASSWORD -->
+        <button type="button" onclick="resetJamaahPassword()"
+          class="w-full py-2 text-sm text-emerald-700 font-semibold hover:underline">
+          Lupa Password?
+        </button>
 
-<button type="button" onclick="showJamaahRegister()"
-class="w-full py-2 text-sm text-emerald-700 font-semibold hover:underline">
-Belum punya akun? Daftar di sini
-</button>
+        <button type="button" onclick="showJamaahRegister()"
+          class="w-full py-2 text-sm text-emerald-700 font-semibold hover:underline">
+          Belum punya akun? Daftar di sini
+        </button>
+      </form>
 
-</form>
-<!-- Panel Pendaftaran Jama'ah -->
-<form id="jamaah-register-panel"
-  onsubmit="handleJamaahRegister(event)"
-  class="space-y-4 hidden"
-  style="display: none;">
-  <div>
-    <label class="block text-sm font-medium text-slate-700 mb-1">
-      Nama Lengkap
-    </label>
-    <input id="register-nama" type="text" required
-      placeholder="Masukkan nama lengkap"
-      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-  </div>
-  <div>
-    <label class="block text-sm font-medium text-slate-700 mb-1">
-      Username
-    </label>
-    <input id="register-username" type="text" required
-      pattern="[a-zA-Z0-9_.-]{3,24}"
-      placeholder="Huruf kecil/angka tanpa spasi (min. 3)"
-      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-  </div>
-  <div>
-    <label class="block text-sm font-medium text-slate-700 mb-1">
-      Email / No. HP
-    </label>
-    <input id="register-email" type="text" required
-      placeholder="Contoh: nama@gmail.com atau 08123456789"
-      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-  </div>
+      <!-- Panel Pendaftaran Jama'ah -->
+      <form id="jamaah-register-panel"
+        onsubmit="handleJamaahRegister(event)"
+        class="space-y-4 hidden"
+        style="display: none;">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">
+            Nama Lengkap
+          </label>
+          <input id="register-nama" type="text" required
+            placeholder="Masukkan nama lengkap"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">
+            Username
+          </label>
+          <input id="register-username" type="text" required
+            pattern="[a-zA-Z0-9_.-]{3,24}"
+            placeholder="Huruf kecil/angka tanpa spasi (min. 3)"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">
+            Email / No. HP
+          </label>
+          <input id="register-email" type="text" required
+            placeholder="Contoh: nama@gmail.com atau 08123456789"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+        </div>
 
-<!-- 2. Daftar Jama'ah (#register-password) -->
-<div class="relative">
-  <input id="register-password" type="password" required minlength="8"
-    placeholder="Minimal 8 karakter"
-    class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl" />
-  <button type="button" data-toggle-password="register-password" aria-label="Tampilkan password" aria-pressed="false"
-    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
-    <span data-eye-open>👁️</span>
-    <span data-eye-closed class="hidden">🙈</span>
-  </button>
-</div>
-  <p id="jamaah-register-error" class="text-xs text-red-600 hidden"></p>
-  <button type="submit"
-    class="w-full py-3 bg-emerald-700 text-white font-semibold rounded-xl">
-    Daftar Akun Jama'ah
-  </button>
-  <button type="button" onclick="showJamaahLogin()"
-    class="w-full py-2 text-sm text-emerald-700 font-semibold">
-    Kembali ke Login
-  </button>
-</form>
+        <!-- 2. Daftar Jama'ah (#register-password) -->
+        <div class="relative">
+          <input id="register-password" type="password" required minlength="8"
+            placeholder="Minimal 8 karakter"
+            class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl" />
+          <button type="button" data-toggle-password="register-password" aria-label="Tampilkan password" aria-pressed="false"
+            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+            <span data-eye-open>👁️</span>
+            <span data-eye-closed class="hidden">🙈</span>
+          </button>
+        </div>
+        <p id="jamaah-register-error" class="text-xs text-red-600 hidden"></p>
+        <button type="submit"
+          class="w-full py-3 bg-emerald-700 text-white font-semibold rounded-xl">
+          Daftar Akun Jama'ah
+        </button>
+        <button type="button" onclick="showJamaahLogin()"
+          class="w-full py-2 text-sm text-emerald-700 font-semibold">
+          Kembali ke Login
+        </button>
+      </form>
 
-<!-- Panel Password Baru -->
-<form id="jamaah-reset-panel"
-  onsubmit="handleJamaahNewPassword(event)"
-  class="space-y-4 hidden"
-  style="display: none;">
+      <!-- Panel Password Baru -->
+      <form id="jamaah-reset-panel"
+        onsubmit="handleJamaahNewPassword(event)"
+        class="space-y-4 hidden"
+        style="display: none;">
 
-  <h2 class="text-lg font-bold text-slate-800">
-    Buat Password Baru
-  </h2>
+        <h2 class="text-lg font-bold text-slate-800">
+          Buat Password Baru
+        </h2>
 
- <!-- 3. Password Baru / Reset (#new-jamaah-password) -->
-<div class="relative">
-  <input id="new-jamaah-password" type="password" required minlength="8"
-    placeholder="Minimal 8 karakter"
-    class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl" />
-  <button type="button" data-toggle-password="new-jamaah-password" aria-label="Tampilkan password" aria-pressed="false"
-    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
-    <span data-eye-open>👁️</span>
-    <span data-eye-closed class="hidden">🙈</span>
-  </button>
-</div>
-  <p id="jamaah-reset-error"
-    class="text-xs text-red-600 hidden"></p>
+        <!-- 3. Password Baru / Reset (#new-jamaah-password) -->
+        <div class="relative">
+          <input id="new-jamaah-password" type="password" required minlength="8"
+            placeholder="Minimal 8 karakter"
+            class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl" />
+          <button type="button" data-toggle-password="new-jamaah-password" aria-label="Tampilkan password" aria-pressed="false"
+            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+            <span data-eye-open>👁️</span>
+            <span data-eye-closed class="hidden">🙈</span>
+          </button>
+        </div>
+        <p id="jamaah-reset-error"
+          class="text-xs text-red-600 hidden"></p>
 
-  <button type="submit"
-    class="w-full py-3 bg-emerald-700 text-white font-semibold rounded-xl">
-    Simpan Password Baru
-  </button>
+        <button type="submit"
+          class="w-full py-3 bg-emerald-700 text-white font-semibold rounded-xl">
+          Simpan Password Baru
+        </button>
+      </form>
 
-</form>
       <!-- Panel Login Admin -->
       <form id="admin-login-panel" onsubmit="handleAdminLogin(event)" class="space-y-4 hidden">
         <div>
@@ -160,15 +161,15 @@ Belum punya akun? Daftar di sini
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
         </div>
         <!-- 4. Login Admin (#admin-password) -->
-<div class="relative">
-  <input id="admin-password" type="password" required placeholder="Masukan password"
-    class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-  <button type="button" data-toggle-password="admin-password" aria-label="Tampilkan password" aria-pressed="false"
-    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
-    <span data-eye-open>👁️</span>
-    <span data-eye-closed class="hidden">🙈</span>
-  </button>
-</div>
+        <div class="relative">
+          <input id="admin-password" type="password" required placeholder="Masukan password"
+            class="w-full pl-3.5 pr-11 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <button type="button" data-toggle-password="admin-password" aria-label="Tampilkan password" aria-pressed="false"
+            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-emerald-700">
+            <span data-eye-open>👁️</span>
+            <span data-eye-closed class="hidden">🙈</span>
+          </button>
+        </div>
         <p id="login-error" class="text-xs text-red-600 font-medium hidden"></p>
         <button type="submit"
           class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow transition">
@@ -197,35 +198,36 @@ Belum punya akun? Daftar di sini
           </div>
         </div>
 
-<nav class="hidden md:flex items-center gap-5 text-sm font-medium text-emerald-100">
-  <a href="#qris-card-wrapper"
-     onclick="handleMobileNavClick(event, '#qris-card-wrapper')"
-     class="hover:text-white transition">QRIS</a>
+        <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-emerald-100">
+          <a href="#qris-card-wrapper"
+             onclick="handleMobileNavClick(event, '#qris-card-wrapper')"
+             class="hover:text-white transition">QRIS</a>
 
-  <a href="#background-settings-panel"
-     data-admin-only
-     style="display: none;"
-     onclick="toggleBackgroundPanel(event)"
-     class="hidden hover:text-white transition">Background</a>
+          <a href="#background-settings-panel"
+             data-admin-only
+             style="display: none;"
+             onclick="toggleBackgroundPanel(event)"
+             class="hidden hover:text-white transition">Background</a>
 
-  <a href="#sec-kas"
-     onclick="handleMobileNavClick(event, '#sec-kas')"
-     class="hover:text-white transition">Kas Masjid</a>
+          <a href="#sec-kas"
+             onclick="handleMobileNavClick(event, '#sec-kas')"
+             class="hover:text-white transition">Kas Masjid</a>
 
-  <a href="#sec-jumat"
-     onclick="handleMobileNavClick(event, '#sec-jumat')"
-     class="hover:text-white transition">Jadwal Jumat</a>
+          <a href="#sec-jumat"
+             onclick="handleMobileNavClick(event, '#sec-jumat')"
+             class="hover:text-white transition">Jadwal Jumat</a>
 
-  <a href="#sec-pengumuman"
-     onclick="handleMobileNavClick(event, '#sec-pengumuman')"
-     class="hover:text-white transition">Pengumuman</a>
-</nav>
-<!--tombol login-->
-<button id="btn-login-jamaah" type="button"
-  onclick="showJamaahLoginView()"
-  class="text-xs sm:text-sm bg-white text-emerald-900 hover:bg-emerald-100 px-3 py-1.5 rounded-lg font-semibold transition">
-  Login Jama'ah
-</button>
+          <a href="#sec-pengumuman"
+             onclick="handleMobileNavClick(event, '#sec-pengumuman')"
+             class="hover:text-white transition">Pengumuman</a>
+        </nav>
+
+        <!-- Tombol Login -->
+        <button id="btn-login-jamaah" type="button"
+          onclick="showJamaahLoginView()"
+          class="text-xs sm:text-sm bg-white text-emerald-900 hover:bg-emerald-100 px-3 py-1.5 rounded-lg font-semibold transition">
+          Login Jama'ah
+        </button>
         <button id="btn-logout" type="button" onclick="logout()"
           class="text-xs sm:text-sm bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 px-3 py-1.5 rounded-lg font-medium transition">
           Keluar / Ganti Akun
@@ -233,19 +235,18 @@ Belum punya akun? Daftar di sini
       </div>
     </header>
 
-
     <!-- Konten Utama Beranda -->
     <main class="max-w-6xl w-full mx-auto px-3 sm:px-4 pt-3 sm:pt-6 pb-24 md:pb-14 space-y-3 sm:space-y-6 flex-1">
 
       <!-- 1. TAMPILAN JADWAL SHOLAT -->
       <section id="sec-sholat" class="scroll-mt-24 sm:scroll-mt-32 bg-gradient-to-r from-emerald-800 to-teal-800 text-white rounded-2xl p-3.5 sm:p-6 shadow-lg space-y-2.5">
-<!-- Tampilan sapaan di dalam kotak hijau paling atas -->
-<div
-  id="user-greeting"
-  class="hidden text-center md:text-left text-sm sm:text-base font-bold text-white tracking-wide pb-2.5 mb-3 border-b border-white/20"
->
-  Assalamu'alaikum <span id="user-greeting-name" class="font-extrabold"></span>
-</div>
+        <!-- Tampilan sapaan di dalam kotak hijau paling atas -->
+        <div
+          id="user-greeting"
+          class="hidden text-center md:text-left text-sm sm:text-base font-bold text-white tracking-wide pb-2.5 mb-3 border-b border-white/20"
+        >
+          Assalamu'alaikum <span id="user-greeting-name" class="font-extrabold"></span>
+        </div>
 
         <div class="flex items-start justify-between gap-2">
           <!-- Kiri: Judul & Nama Kota/Lokasi -->
@@ -273,31 +274,31 @@ Belum punya akun? Daftar di sini
               </span>
             </button>
 
-<button
-  type="button"
-  id="btn-mode-masjid"
-  onclick="setLocationMode('masjid')"
-  class="flex flex-col items-center justify-center text-emerald-100 hover:text-amber-300 transition cursor-pointer"
-  title="Gunakan Lokasi Tetap Masjid"
->
-  <span class="text-sm sm:text-base leading-none">🕌</span>
-  <span class="text-[9px] sm:text-[10px] font-semibold mt-1 leading-none whitespace-nowrap">
-    Lokasi Masjid
-  </span>
-</button>
-<button
-  type="button"
-  id="btn-mode-kecamatan"
-  onclick="setLocationMode('kecamatan')"
-  class="flex flex-col items-center justify-center text-emerald-100 hover:text-amber-300 transition cursor-pointer"
-  title="Gunakan Lokasi Kecamatan Pilihan"
->
-  <span class="text-sm sm:text-base leading-none">📌</span>
-  <span class="text-[9px] sm:text-[10px] font-semibold mt-1 leading-none whitespace-nowrap">
-    Manual
-  </span>
-</button>
-          
+            <button
+              type="button"
+              id="btn-mode-masjid"
+              onclick="setLocationMode('masjid')"
+              class="flex flex-col items-center justify-center text-emerald-100 hover:text-amber-300 transition cursor-pointer"
+              title="Gunakan Lokasi Tetap Masjid"
+            >
+              <span class="text-sm sm:text-base leading-none">🕌</span>
+              <span class="text-[9px] sm:text-[10px] font-semibold mt-1 leading-none whitespace-nowrap">
+                Lokasi Masjid
+              </span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-mode-kecamatan"
+              onclick="setLocationMode('kecamatan')"
+              class="flex flex-col items-center justify-center text-emerald-100 hover:text-amber-300 transition cursor-pointer"
+              title="Gunakan Lokasi Kecamatan Pilihan"
+            >
+              <span class="text-sm sm:text-base leading-none">📌</span>
+              <span class="text-[9px] sm:text-[10px] font-semibold mt-1 leading-none whitespace-nowrap">
+                Manual
+              </span>
+            </button>
 
             <button
               type="button"
@@ -327,7 +328,8 @@ Belum punya akun? Daftar di sini
         <!-- 7 Kartu Waktu Sholat -->
         <div id="prayer-cards" class="grid grid-cols-7 gap-0.5 sm:gap-2"></div>
       </section>
-        <!-- PENGATURAN LOKASI SEMUA PENGGUNA -->
+
+      <!-- PENGATURAN LOKASI SEMUA PENGGUNA -->
       <section id="location-settings-wrapper"
         class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
 
@@ -371,31 +373,10 @@ Belum punya akun? Daftar di sini
         <button type="button"
           onclick="savePersonalLocation()"
           class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm rounded-lg">
-          💾 Simpan & Muat Ulang
+          💾 Simpan &amp; Muat Ulang
         </button>
+      </section>
 
-      </section>    
-<!-- LINK JADWAL RESMI KEMENAG -->
-<!--
-<div class="bg-white rounded-2xl p-4 shadow">
-  <div class="text-sm font-bold text-emerald-900 mb-2">
-    🕌 JADWAL SHOLAT RESMI KEMENAG
-  </div>
-
-  <p class="text-xs text-slate-600 mb-3">
-    Lihat jadwal sholat wilayah Cikarang Pusat,
-    Kabupaten Bekasi.
-  </p>
-
-  <a
-    href="https://sihat.kemenag.go.id/widget/jadwal?wilayah=321620&tampilan=sorotan"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="block text-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-3 px-4 rounded-xl">
-    Lihat Jadwal Resmi Kemenag ↗
-  </a>
-</div>
--->
       <!-- Simpan & Muat Ulang (Di Bawah Jadwal Sholat, Di Atas QRIS - Khusus Admin) -->
       <div id="prayer-settings-wrapper" data-admin-only style="display: none;" class="hidden bg-emerald-900 text-white rounded-2xl p-3.5 sm:p-4 shadow border border-emerald-700/60">
         <form onsubmit="savePrayerSettings(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 sm:gap-3 items-end text-slate-900">
@@ -409,7 +390,6 @@ Belum punya akun? Daftar di sini
             <input id="input-country" type="text" required
               class="w-full px-3 py-2 rounded-lg text-sm bg-white border border-emerald-300" />
           </div>
-        
           <div>
             <label class="block text-xs font-semibold text-emerald-100 mb-1">Koreksi Menit (Semua Waktu)</label>
             <input id="input-offset" type="number" value="0"
@@ -546,74 +526,72 @@ Belum punya akun? Daftar di sini
                 </button>
               </div>
             </div>
-<!-- Pemberitahuan untuk Pengunjung Umum -->
-<div id="kas-login-notice"
-  class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-3 text-center">
 
-  <p class="text-sm font-semibold text-emerald-800">
-    Informasi kas khusus jamaah.
-  </p>
+            <!-- Pemberitahuan untuk Pengunjung Umum -->
+            <div id="kas-login-notice"
+              class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-3 text-center">
+              <p class="text-sm font-semibold text-emerald-800">
+                Informasi kas khusus jamaah.
+              </p>
+              <p class="text-xs text-slate-600 mt-1">
+                Silakan login untuk melihat saldo dan riwayat transaksi kas masjid.
+              </p>
+            </div>
 
-  <p class="text-xs text-slate-600 mt-1">
-    Silakan login untuk melihat saldo dan riwayat transaksi kas masjid.
-  </p>
+            <div id="kas-content">
+              <!-- Ringkasan Saldo -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4 mb-3">
+                <p class="text-xs text-slate-500 font-medium">Saldo Awal</p>
+                <p id="kas-saldo-awal" class="text-lg font-bold text-slate-600 mt-0.5">Rp 0</p>
+                <p id="kas-saldo-awal-tanggal" class="text-xs text-slate-400 mt-0.5"></p>
 
-</div>
-<div id="kas-content">
-            <!-- Ringkasan Saldo -->
-<div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4 mb-3">
-  
-  <p class="text-xs text-slate-500 font-medium">Saldo Awal</p>
-  <p id="kas-saldo-awal" class="text-lg font-bold text-slate-600 mt-0.5">Rp 0</p>
-  <p id="kas-saldo-awal-tanggal" class="text-xs text-slate-400 mt-0.5"></p>
-  
-  <div class="mt-3 pt-3 border-t border-slate-200">
-    <p class="text-xs text-slate-500 font-medium">Saldo Akhir</p>
-    <p id="kas-saldo" class="text-xl sm:text-3xl font-extrabold text-emerald-700 mt-0.5">Rp 0</p>
-  </div>
-  
-  <div class="grid grid-cols-2 gap-3 mt-3 pt-2.5 border-t border-slate-200 text-xs">
-    <div>
-      <span class="text-slate-500 block">Total Pemasukan</span>
-      <span id="kas-pemasukan" class="font-bold text-emerald-600 text-sm">Rp 0</span>
-    </div>
-    <div>
-      <span class="text-slate-500 block">Total Pengeluaran</span>
-      <span id="kas-pengeluaran" class="font-bold text-rose-600 text-sm">Rp 0</span>
-    </div>
-  </div>
-  
-</div>
-            <!-- Form Input Kas (Admin) -->
-            <form id="form-kas" data-admin-only style="display: none;" onsubmit="addKasTransaction(event)"
-              class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 mb-4 space-y-3">
-              <div class="flex items-center gap-2 pt-2">
-                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
-                  Simpan Kas
-                </button>
-                <button type="button" onclick="cancelForm('form-kas')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
-                  Batal
-                </button>
+                <div class="mt-3 pt-3 border-t border-slate-200">
+                  <p class="text-xs text-slate-500 font-medium">Saldo Akhir</p>
+                  <p id="kas-saldo" class="text-xl sm:text-3xl font-extrabold text-emerald-700 mt-0.5">Rp 0</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mt-3 pt-2.5 border-t border-slate-200 text-xs">
+                  <div>
+                    <span class="text-slate-500 block">Total Pemasukan</span>
+                    <span id="kas-pemasukan" class="font-bold text-emerald-600 text-sm">Rp 0</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-500 block">Total Pengeluaran</span>
+                    <span id="kas-pengeluaran" class="font-bold text-rose-600 text-sm">Rp 0</span>
+                  </div>
+                </div>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <input id="kas-tanggal" type="date" required
-                  class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-                <select id="kas-jenis" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-                  <option value="pemasukan">Pemasukan (+)</option>
-                  <option value="pengeluaran">Pengeluaran (-)</option>
-                </select>
-              </div>
-              <input id="kas-nominal" type="number" min="100" required placeholder="Nominal (Rp)"
-                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-              <input id="kas-keterangan" type="text" required placeholder="Keterangan (misal: Infak Jumat)"
-                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-            </form>
 
-            <!-- Daftar Transaksi Terakhir -->
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Riwayat Transaksi</h3>
-            <ul id="kas-list" class="divide-y divide-slate-100 max-h-56 overflow-y-auto pr-1">
-              <!-- Diisi via JS -->
-            </ul>
+              <!-- Form Input Kas (Admin) -->
+              <form id="form-kas" data-admin-only style="display: none;" onsubmit="addKasTransaction(event)"
+                class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 mb-4 space-y-3">
+                <div class="flex items-center gap-2 pt-2">
+                  <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                    Simpan Kas
+                  </button>
+                  <button type="button" onclick="cancelForm('form-kas')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+                    Batal
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="kas-tanggal" type="date" required
+                    class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+                  <select id="kas-jenis" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                    <option value="pemasukan">Pemasukan (+)</option>
+                    <option value="pengeluaran">Pengeluaran (-)</option>
+                  </select>
+                </div>
+                <input id="kas-nominal" type="number" min="100" required placeholder="Nominal (Rp)"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+                <input id="kas-keterangan" type="text" required placeholder="Keterangan (misal: Infak Jumat)"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+              </form>
+
+              <!-- Daftar Transaksi Terakhir -->
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Riwayat Transaksi</h3>
+              <ul id="kas-list" class="divide-y divide-slate-100 max-h-56 overflow-y-auto pr-1">
+                <!-- Diisi via JS -->
+              </ul>
             </div>
           </div>
         </section>
@@ -725,7 +703,7 @@ Belum punya akun? Daftar di sini
         </div>
       </section>
 
-           <!-- Pesan Takmir Berjalan di Paling Bawah (Muncul untuk Jama'ah & Admin Setelah Login) -->
+      <!-- Pesan Takmir Berjalan di Paling Bawah (Muncul untuk Jama'ah & Admin Setelah Login) -->
       <div id="pesan-takmir-ticker" style="display: none;" class="hidden fixed bottom-9 inset-x-0 z-30 bg-emerald-950/95 text-white border-t border-emerald-700/70 shadow-lg backdrop-blur-sm">
         <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-3">
           <span class="shrink-0 text-[11px] sm:text-xs font-bold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">
@@ -744,9 +722,7 @@ Belum punya akun? Daftar di sini
         </div>
       </div>
 
-
     </main>
-  
 
     <!-- Bottom Nav Khusus Mobile -->
     <footer class="md:hidden bg-white border-t border-slate-200 sticky bottom-0 z-20">
@@ -760,10 +736,116 @@ Belum punya akun? Daftar di sini
     </footer>
   </div>
 
+  <!-- Modal Kelola User (Superadmin Overlay) -->
+  <div id="superadmin-user-panel"
+    onclick="if (event.target === this) closeSuperadminUserModal()"
+    style="display: none;"
+    class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white text-slate-800 rounded-2xl w-full max-w-6xl max-h-[88dvh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-slate-200 bg-emerald-900 text-white shrink-0">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold">👑 Kelola User (Superadmin)</h2>
+          <p id="superadmin-user-status" class="text-xs text-emerald-200">Belum dimuat.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="toggleAddUserForm()"
+            class="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-3 py-1.5 rounded-lg transition">
+            + Tambah User
+          </button>
+          <button type="button" id="btn-refresh-users" onclick="loadSuperadminUsers()"
+            class="text-xs bg-emerald-700 hover:bg-emerald-600 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+            🔄 Muat Ulang
+          </button>
+          <button type="button" onclick="closeSuperadminUserModal()" aria-label="Tutup Kelola User"
+            class="text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1.5 rounded-lg transition">
+            ✕ Tutup
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- Form Tambah User Baru -->
+        <form id="sa-add-user-form" onsubmit="handleCreateSuperadminUser(event)"
+          class="hidden bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-emerald-900">➕ Tambah User Baru</h3>
+            <button type="button" onclick="toggleAddUserForm(false)" class="text-xs text-slate-600 hover:underline">
+              Tutup Form
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+              <input id="sa-new-nama" type="text" required placeholder="Nama lengkap"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+              <input id="sa-new-username" type="text" required pattern="[a-zA-Z0-9_.-]{3,24}" placeholder="tanpa spasi, min. 3"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Email / No. HP</label>
+              <input id="sa-new-contact" type="text" required placeholder="nama@gmail.com / 0812..."
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+              <input id="sa-new-password" type="password" required minlength="8" placeholder="Minimal 8 karakter"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Role</label>
+              <select id="sa-new-role" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                <option value="jamaah">jamaah</option>
+                <option value="admin">admin</option>
+                <option value="superadmin">superadmin</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" id="sa-new-submit"
+                class="w-full py-2 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-lg transition">
+                Simpan User Baru
+              </button>
+            </div>
+          </div>
+          <p id="sa-new-error" class="hidden text-xs text-rose-600 font-medium"></p>
+        </form>
+
+        <!-- Tabel User -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table id="superadmin-users-table" class="w-full min-w-[780px] table-fixed text-left text-xs sm:text-sm">
+            <colgroup>
+              <col class="w-[22%]" />
+              <col class="w-[16%]" />
+              <col class="w-[18%]" />
+              <col class="w-[14%]" />
+              <col class="w-[30%]" />
+            </colgroup>
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Nama</th>
+                <th class="py-2.5 px-3">Username</th>
+                <th class="py-2.5 px-3">No. HP</th>
+                <th class="py-2.5 px-3">Role</th>
+                <th class="py-2.5 px-3">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="superadmin-users-tbody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="5" class="py-3 px-3 text-slate-500">Belum dimuat.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Detail Pengumuman -->
   <div id="modal-pengumuman" onclick="if (event.target === this) closeModal()" style="display: none;" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88dvh] shadow-2xl flex flex-col overflow-hidden">
-      
+
       <!-- Bagian Atas (Kategori, Judul, Tanggal & Tombol ✕ tetap terlihat) -->
       <div class="flex items-start justify-between gap-3 px-6 pt-5 pb-3 border-b border-slate-100 shrink-0">
         <div>
@@ -806,14 +888,14 @@ Belum punya akun? Daftar di sini
   </div>
 
   <script src="js/state.js"></script>
-<script src="js/supabase.js"></script>
-<script src="js/data.js"></script>
-<script src="js/render.js"></script>
-<script src="js/input.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/sholat.js"></script>
-<script src="js/slideshow.js"></script>
-<script src="js/background.js"></script>
-<script src="js/app.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/sholat.js"></script>
+  <script src="js/slideshow.js"></script>
+  <script src="js/background.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
