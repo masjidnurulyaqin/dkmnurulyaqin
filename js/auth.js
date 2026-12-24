@@ -933,18 +933,45 @@ async function callManageUsersFunction(payload) {
     throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
   }
 
-  const { data, error } = await supabaseClient.functions.invoke("manage-users", {
-    body: payload,
-    headers: { Authorization: `Bearer ${token}` }
+  const baseUrl =
+    supabaseClient.supabaseUrl ||
+    window.SUPABASE_URL ||
+    "";
+  const anonKey =
+    supabaseClient.supabaseKey ||
+    supabaseClient.headers?.apikey ||
+    window.SUPABASE_ANON_KEY ||
+    "";
+
+  if (!baseUrl || !anonKey) {
+    throw new Error("URL atau anon key Supabase tidak terbaca oleh fetch.");
+  }
+
+  const res = await fetch(`${baseUrl}/functions/v1/manage-users`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: anonKey,
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify(payload)
   });
 
-  if (error) {
-    throw new Error(error.message || "Gagal memanggil Edge Function manage-users.");
+  const rawText = await res.text();
+  let parsed = null;
+  try {
+    parsed = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    parsed = null;
   }
-  if (data?.error) {
-    throw new Error(data.error);
+
+  if (!res.ok) {
+    throw new Error(parsed?.error || `HTTP ${res.status}: ${rawText || "Gagal memanggil manage-users"}`);
   }
-  return data;
+  if (parsed?.error) {
+    throw new Error(parsed.error);
+  }
+  return parsed || { ok: true };
 }
 
 async function handleCreateSuperadminUser(e) {
