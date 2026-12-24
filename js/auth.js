@@ -934,17 +934,16 @@ async function callManageUsersFunction(payload) {
   }
 
   const baseUrl =
-    supabaseClient.supabaseUrl ||
+    (typeof SUPABASE_URL === "string" ? SUPABASE_URL : "") ||
     window.SUPABASE_URL ||
     "";
   const anonKey =
-    supabaseClient.supabaseKey ||
-    supabaseClient.headers?.apikey ||
+    (typeof SUPABASE_ANON_KEY === "string" ? SUPABASE_ANON_KEY : "") ||
     window.SUPABASE_ANON_KEY ||
     "";
 
   if (!baseUrl || !anonKey) {
-    throw new Error("URL atau anon key Supabase tidak terbaca oleh fetch.");
+    throw new Error("URL atau key Supabase belum terbaca.");
   }
 
   const res = await fetch(`${baseUrl}/functions/v1/manage-users`, {
