@@ -13,8 +13,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (isCloudReady()) {
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
-        setElementVisible(document.getElementById("admin-login-panel"), 
-        false);
+        setElementVisible(document.getElementById("admin-login-panel"), false);
         const loginView = document.getElementById("login-view");
         const appView = document.getElementById("app-view");
 
@@ -28,20 +27,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           appView.style.display = "none";
         }
 
-        setElementVisible(
-          document.getElementById("jamaah-login-panel"),
-          false
-        );
+        setElementVisible(document.getElementById("jamaah-login-panel"), false);
+        setElementVisible(document.getElementById("jamaah-register-panel"), false);
+        setElementVisible(document.getElementById("jamaah-reset-panel"), true);
 
-        setElementVisible(
-          document.getElementById("jamaah-register-panel"),
-          false
-        );
-
-        setElementVisible(
-          document.getElementById("jamaah-reset-panel"),
-          true
-        );
+        updateTakmirTickerVisibility();
       }
     });
   }
@@ -49,57 +39,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   updateTakmirTickerVisibility();
 
   await initLocationSelectors();
-
   await loadBackgroundsFromSupabase();
 
-  const isRecoveryLink =
-  window.location.hash.includes("type=recovery");
+  const isRecoveryLink = window.location.hash.includes("type=recovery");
 
-if (!isRecoveryLink) {
-  showApp();
-}
-});
-        const loginView = document.getElementById("login-view");
-        const appView = document.getElementById("app-view");
-
-        if (loginView) {
-          loginView.classList.remove("hidden");
-          loginView.style.display = "flex";
-        }
-
-        if (appView) {
-          appView.classList.add("hidden");
-          appView.style.display = "none";
-        }
-
-        setElementVisible(
-          document.getElementById("jamaah-login-panel"),
-          false
-        );
-
-        setElementVisible(
-          document.getElementById("jamaah-register-panel"),
-          false
-        );
-
-        setElementVisible(
-          document.getElementById("jamaah-reset-panel"),
-          true
-        );
-      }
-    });
+  if (!isRecoveryLink) {
+    showApp();
+    updateTakmirTickerVisibility();
   }
-
-  updateTakmirTickerVisibility();
-
-  await initLocationSelectors();
-
-  await loadBackgroundsFromSupabase();
-
-  const isRecoveryLink =
-  window.location.hash.includes("type=recovery");
-
-if (!isRecoveryLink) {
-  showApp();
-}
 });
