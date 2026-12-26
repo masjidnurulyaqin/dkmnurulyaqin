@@ -488,6 +488,7 @@ async function logout() {
   renderKas();
   applyJamaahDisplayMode();
   resetPasswordVisibility();
+  updateTakmirTickerVisibility();
 }
 
 // =========================================================================
@@ -597,6 +598,7 @@ function showApp() {
   fetchPrayerTimes();
   syncOnlineData();
   updateUserGreeting(state.role ? state.userGreetingName : null);
+  updateTakmirTickerVisibility();
 }
 
 // =========================================================================
