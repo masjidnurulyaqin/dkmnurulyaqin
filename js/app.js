@@ -13,21 +13,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (isCloudReady()) {
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
-        // =========================================================================
-// INISIALISASI SAAT HALAMAN DIMUAT
-// =========================================================================
-
-document.addEventListener("DOMContentLoaded", async () => {
-  const loginMasjidEl = document.getElementById("login-masjid-name");
-
-  if (loginMasjidEl) {
-    loginMasjidEl.textContent = state.masjidName;
-  }
-
-  // Mendeteksi tautan pemulihan password dari Supabase
-  if (isCloudReady()) {
-    supabaseClient.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
         setElementVisible(document.getElementById("admin-login-panel"), 
         false);
         const loginView = document.getElementById("login-view");
