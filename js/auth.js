@@ -446,9 +446,8 @@ async function logout() {
   }
 
   if (typeof closeSuperadminUserModal === "function") {
-  closeSuperadminUserModal();
-}
-
+    closeSuperadminUserModal();
+  }
 
   if (appView) {
     setElementVisible(appView, true);
@@ -589,9 +588,8 @@ function showApp() {
     renderLoginLogsPanel();
   }
   if (typeof syncSuperadminUserPanel === "function") {
-  syncSuperadminUserPanel();
-}
-
+    syncSuperadminUserPanel();
+  }
 
   applyBackgroundStyles();
   applyJamaahDisplayMode();
