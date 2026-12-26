@@ -165,6 +165,7 @@ function updateTakmirTickerVisibility() {
   setElementVisible(ticker, true);
 }
 
+
 function getTodayLocalISO() {
   const now = new Date();
   const y = now.getFullYear();
