@@ -162,8 +162,7 @@ function updateTakmirTickerVisibility() {
   const ticker = document.getElementById("pesan-takmir-ticker");
   if (!ticker) return;
 
-  const isLoggedIn = Boolean(state.role);
-  setElementVisible(ticker, isLoggedIn);
+  setElementVisible(ticker, true);
 }
 
 function getTodayLocalISO() {
