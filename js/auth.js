@@ -889,7 +889,7 @@ async function resetJamaahPassword() {
   const identifier = document.getElementById("jamaah-email").value.trim();
 
   if (!identifier) {
-    alert("Silakan masukkan email atau username yang digunakan saat mendaftar.");
+    alert("Silakan masukkan email, username, atau nomor HP yang digunakan saat mendaftar.");
     return;
   }
 
@@ -900,6 +900,16 @@ async function resetJamaahPassword() {
 
   try {
     const email = await resolveLoginEmail(identifier);
+
+    // 👇 Letakkan pengecekan di sini
+    if (email && email.toLowerCase().endsWith("@hp.dkm.local")) {
+      alert(
+        "Akun yang terdaftar menggunakan nomor HP tidak dapat menerima email reset sandi. " +
+        "Silakan hubungi Admin DKM Masjid Nurul Yaqin untuk reset kata sandi."
+      );
+      return;
+    }
+
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + window.location.pathname
     });
@@ -912,6 +922,7 @@ async function resetJamaahPassword() {
     alert("Gagal mengirim tautan pemulihan: " + error.message);
   }
 }
+
 
 // =========================================================================
 // SIMPAN PASSWORD BARU JAMAAH
