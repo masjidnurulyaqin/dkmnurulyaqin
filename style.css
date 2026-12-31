@@ -69,3 +69,100 @@ html {
     transform: translateX(-50%);
   }
 }
+
+/* ============================================================
+   KHUSUS TV / LAYAR LEBAR MENDATAR
+   HP potret tidak kena aturan ini sama sekali.
+   ============================================================ */
+@media (min-width: 1024px) and (orientation: landscape) {
+
+  /* Kunci halaman setinggi layar, tidak ada geser manual */
+  body.slideshow-active {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body.slideshow-active #app-view {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.slideshow-active main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 1dvh;
+    padding: 1dvh 2vw 4.5dvh;
+    overflow: hidden;
+  }
+
+  /* Navbar yang lagi sembunyi benar-benar hilang, tidak makan tempat */
+  body.slideshow-active #top-navbar.navbar-autohide-hidden {
+    display: none;
+  }
+
+  /* Kartu jadwal: ringkas, tombol lokasi & sapaan disembunyikan di TV */
+  body.slideshow-active #sec-sholat {
+    flex: none;
+    padding: 1.2dvh 1.5vw;
+  }
+
+  body.slideshow-active #sec-sholat #user-greeting,
+  body.slideshow-active #sec-sholat [title*="Lokasi"],
+  body.slideshow-active #sec-sholat #btn-refresh-gps {
+    display: none;
+  }
+
+  /* QRIS mengikuti tinggi layar TV */
+  body.slideshow-active #qris-image {
+    width: min(50dvh, 30rem);
+    height: min(50dvh, 30rem);
+    margin-inline: auto;
+  }
+
+  /* Pengumuman: isi sisa layar, huruf besar terbaca dari jauh */
+  body.slideshow-active #pengumuman-list {
+    flex: 1;
+    min-height: 0;
+  }
+
+  body.slideshow-active #pengumuman-list article {
+    max-height: 100%;
+    overflow: hidden;
+    padding: 1.5dvh 2vw;
+  }
+
+  body.slideshow-active #pengumuman-list h3 {
+    font-size: clamp(1.5rem, 3.2dvh, 2.5rem);
+    line-height: 1.2;
+  }
+
+  body.slideshow-active #pengumuman-list p {
+    font-size: clamp(1rem, 2.3dvh, 1.6rem);
+    line-height: 1.45;
+  }
+
+  body.slideshow-active #pengumuman-list img {
+    max-height: 54dvh;
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+    object-fit: contain;
+  }
+
+  /* Kotak login kas di tengah sisa layar */
+  body.slideshow-active #kas-login-notice {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Ticker nempel di bawah layar TV */
+  body.slideshow-active #pesan-takmir-ticker {
+    bottom: 0;
+  }
+}
