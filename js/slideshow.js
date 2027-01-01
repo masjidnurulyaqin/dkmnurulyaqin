@@ -2,9 +2,36 @@
 // PENGATURAN TAMPILAN SUPERADMIN & SLIDESHOW TV
 // =========================================================================
 
+const LANDSCAPE_HINT_KEY = "dkm_landscape_hint_dismissed";
+
+function syncLandscapeHintBanner() {
+  const el = document.getElementById("landscape-hint-banner");
+  if (!el) return;
+
+  const isAdmin = typeof state !== "undefined" && state.role === "admin";
+  const isPortrait = window.matchMedia("(orientation: portrait)").matches;
+  const dismissed = sessionStorage.getItem(LANDSCAPE_HINT_KEY) === "1";
+
+  const show = !isAdmin && isPortrait && !dismissed;
+  el.classList.toggle("hidden", !show);
+}
+
+function dismissLandscapeHint() {
+  sessionStorage.setItem(LANDSCAPE_HINT_KEY, "1");
+  syncLandscapeHintBanner();
+}
+
+function isAutoTvSlideshow() {
+  const isNonAdmin = state.role !== "admin";
+  const isTvLandscape =
+    window.matchMedia("(min-width: 1024px) and (orientation: landscape)").matches;
+  return isNonAdmin && isTvLandscape;
+}
+
 function isSlideshowForViewer() {
   const isNonAdmin = state.role !== "admin";
-  return isNonAdmin && (state.jamaahDisplayMode || "normal") === "slideshow";
+  if (!isNonAdmin) return false;
+  return (state.jamaahDisplayMode || "normal") === "slideshow" || isAutoTvSlideshow();
 }
 
 function escapeSlideHtml(value) {
@@ -36,8 +63,39 @@ function safeSlideImageUrl(url) {
 
 function syncTvViewerLayoutClass() {
   const isViewer = state.role !== "admin";
+  document.body.dataset.role = state.role || "guest";
   document.body.classList.toggle("tv-viewer-layout", isViewer);
   document.body.classList.toggle("slideshow-active", isSlideshowForViewer());
+  syncLandscapeHintBanner();
+}
+
+function syncSlideIndicator(queue, index) {
+  const rightCol = document.getElementById("tv-right-column");
+  if (!rightCol) return;
+
+  let badge = document.getElementById("tv-slide-indicator");
+  if (!isSlideshowForViewer()) {
+    badge?.remove();
+    return;
+  }
+
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "tv-slide-indicator";
+    badge.className =
+      "self-end text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-900/90 text-amber-300 border border-emerald-500/30 shrink-0";
+    rightCol.prepend(badge);
+  }
+
+  const current = queue[index % queue.length];
+  const labelMap = {
+    qris: "QRIS Infaq",
+    kas: "Kas Masjid",
+    jumat: "Jadwal Jumat",
+    pengumuman: "Pengumuman Takmir"
+  };
+  const label = labelMap[current.type] || current.type;
+  badge.textContent = `Slide ${(index % queue.length) + 1}/${queue.length} • ${label}`;
 }
 
 function updateSuperadminDisplayControls() {
@@ -289,6 +347,8 @@ function renderActiveJamaahSlide() {
     setPengumumanFullLayout(false);
     renderPengumuman();
   }
+
+  syncSlideIndicator(queue, jamaahSlideIndex);
 }
 
 // =========================================================================
@@ -311,6 +371,7 @@ function applyJamaahDisplayMode() {
   setElementVisible(headerEl, true);
 
   if (!isSlideshowForViewer()) {
+    document.getElementById("tv-slide-indicator")?.remove();
     setPengumumanFullLayout(false);
     renderPengumuman();
 
@@ -329,3 +390,13 @@ function applyJamaahDisplayMode() {
     renderActiveJamaahSlide();
   }, 5000);
 }
+
+function handleTvViewportChange() {
+  syncLandscapeHintBanner();
+  if (state.role !== "admin") {
+    applyJamaahDisplayMode();
+  }
+}
+
+window.addEventListener("resize", handleTvViewportChange);
+window.addEventListener("orientationchange", handleTvViewportChange);
