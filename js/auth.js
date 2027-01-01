@@ -17,15 +17,12 @@ async function resolveLoginEmail(identifier) {
     throw new Error("Silakan masukkan email, no. HP, atau username.");
   }
 
-  // Jika input berupa email
   if (clean.includes("@")) return clean;
 
-  // Jika input berupa nomor HP
   if (isPhoneNumberInput(clean)) {
     return `${normalizePhone(clean)}@hp.dkm.local`;
   }
 
-  // Jika input berupa username
   const { data, error } = await supabaseClient.rpc("get_email_by_username", {
     p_username: clean.toLowerCase()
   });
@@ -85,10 +82,6 @@ function escapeJsAttr(value) {
     .replace(/"/g, "&quot;");
 }
 
-// =========================================================================
-// TAMPILKAN FORM LOGIN DAN PENDAFTARAN JAMAAH
-// =========================================================================
-
 function showJamaahRegister() {
   const loginPanel = document.getElementById("jamaah-login-panel");
   const registerPanel = document.getElementById("jamaah-register-panel");
@@ -123,10 +116,6 @@ function showJamaahLogin() {
   resetPasswordVisibility();
 }
 
-// =========================================================================
-// TAMPILKAN HALAMAN LOGIN JAMAAH
-// =========================================================================
-
 function showJamaahLoginView() {
   const loginView = document.getElementById("login-view");
   const appView = document.getElementById("app-view");
@@ -143,10 +132,6 @@ function showJamaahLoginView() {
 
   showJamaahLogin();
 }
-
-// =========================================================================
-// PENDAFTARAN AKUN JAMAAH MELALUI SUPABASE
-// =========================================================================
 
 async function handleJamaahRegister(e) {
   e.preventDefault();
@@ -228,10 +213,6 @@ async function handleJamaahRegister(e) {
   }
 }
 
-// =========================================================================
-// LOGIN JAMAAH & ADMIN MELALUI SUPABASE
-// =========================================================================
-
 async function handleJamaahLogin(e) {
   e.preventDefault();
 
@@ -275,6 +256,7 @@ async function handleJamaahLogin(e) {
 
     state.role = "jamaah";
     state.adminUsername = null;
+    state.isSuperadmin = false;
 
     const actorLabel = profile.nama || data.user.email || identifier;
     await recordLoginAudit(actorLabel, profile.role || "jamaah");
@@ -339,11 +321,10 @@ async function handleAdminLogin(e) {
       throw new Error("Akun ini tidak memiliki akses admin.");
     }
 
+    const isSuper = profile.role === "superadmin";
     state.role = "admin";
-    state.adminUsername =
-      profile.role === "superadmin"
-        ? "superadmin"
-        : (profile.nama || data.user.email);
+    state.isSuperadmin = isSuper;
+    state.adminUsername = isSuper ? "superadmin" : (profile.nama || data.user.email);
 
     await recordLoginAudit(data.user.email, profile.role);
 
@@ -360,10 +341,6 @@ async function handleAdminLogin(e) {
     }
   }
 }
-
-// =========================================================================
-// OTOMATIS ADMIN LOGOUT
-// =========================================================================
 
 const ADMIN_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 let adminIdleTimer = null;
@@ -410,10 +387,6 @@ function bindAdminActivityListeners() {
   });
 }
 
-// =========================================================================
-// LOGOUT
-// =========================================================================
-
 async function logout() {
   stopAdminAutoLogout();
   stopJamaahSlideshow();
@@ -428,6 +401,7 @@ async function logout() {
 
   state.role = null;
   state.adminUsername = null;
+  state.isSuperadmin = false;
   state.userGreetingName = null;
   updateUserGreeting(null);
   saveState();
@@ -485,14 +459,12 @@ async function logout() {
   closeBackgroundPanel();
 
   renderKas();
+  if (typeof syncTvViewerLayoutClass === "function") {
+    syncTvViewerLayoutClass();
+  }
   applyJamaahDisplayMode();
   resetPasswordVisibility();
-  updateTakmirTickerVisibility();
 }
-
-// =========================================================================
-// TAMPILKAN APLIKASI SETELAH LOGIN
-// =========================================================================
 
 function showApp() {
   const loginView = document.getElementById("login-view");
@@ -554,19 +526,31 @@ function showApp() {
   updateTakmirTickerVisibility();
   closeBackgroundPanel();
 
-  document.getElementById("header-masjid-name").textContent = state.masjidName;
+  const headerMasjidEl = document.getElementById("header-masjid-name");
+  if (headerMasjidEl) headerMasjidEl.textContent = state.masjidName;
 
-  document.getElementById("header-date").textContent =
-    new Date().toLocaleDateString("id-ID", {
+  const headerDateEl = document.getElementById("header-date");
+  if (headerDateEl) {
+    headerDateEl.textContent = new Date().toLocaleDateString("id-ID", {
       weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric"
     });
+  }
 
-  document.getElementById("input-city").value = state.city;
-  document.getElementById("input-country").value = state.country;
-  document.getElementById("input-offset").value = state.prayerOffsetMin;
+  const hijriEl = document.getElementById("header-hijri-date");
+  if (hijriEl && state.hijriDateText) {
+    hijriEl.textContent = state.hijriDateText;
+  }
+
+  const offsetKeys = ["Imsak", "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  offsetKeys.forEach((key) => {
+    const input = document.getElementById(`offset-${key}`);
+    if (input) {
+      input.value = Number(state.prayerOffsets?.[key] ?? state.prayerOffsetMin ?? 0);
+    }
+  });
 
   const dariEl = document.getElementById("kas-filter-dari");
   const sampaiEl = document.getElementById("kas-filter-sampai");
@@ -592,16 +576,14 @@ function showApp() {
   }
 
   applyBackgroundStyles();
+  if (typeof syncTvViewerLayoutClass === "function") {
+    syncTvViewerLayoutClass();
+  }
   applyJamaahDisplayMode();
   fetchPrayerTimes();
   syncOnlineData();
   updateUserGreeting(state.role ? state.userGreetingName : null);
-  updateTakmirTickerVisibility();
 }
-
-// =========================================================================
-// AUDIT / RIWAYAT LOGIN (JAMAAH, ADMIN, SUPERADMIN)
-// =========================================================================
 
 function detectDeviceSummary() {
   const ua = navigator.userAgent || "";
@@ -806,12 +788,8 @@ async function handleClearAllLoginLogs() {
   }
 }
 
-// =========================================================================
-// SUPERADMIN PANEL & KELOLA USER (MODAL OVERLAY + EDGE FUNCTION)
-// =========================================================================
-
 function isSuperadmin() {
-  return state.role === "admin" && state.adminUsername === "superadmin";
+  return state.role === "admin" && (state.isSuperadmin === true || state.adminUsername === "superadmin");
 }
 
 function isSuperadminRole() {
@@ -847,7 +825,6 @@ function renderSuperadminPanelSkeleton() {
           class="text-xs px-3 py-1.5 rounded-lg font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/20 transition">
           🔁 Slideshow 5 detik
         </button>
-      
       </div>
     </div>
 
@@ -880,11 +857,6 @@ function renderSuperadminPanelSkeleton() {
   `;
 }
 
-
-// =========================================================================
-// PEMULIHAN PASSWORD JAMAAH
-// =========================================================================
-
 async function resetJamaahPassword() {
   const identifier = document.getElementById("jamaah-email").value.trim();
 
@@ -901,7 +873,6 @@ async function resetJamaahPassword() {
   try {
     const email = await resolveLoginEmail(identifier);
 
-    // 👇 Letakkan pengecekan di sini
     if (email && email.toLowerCase().endsWith("@hp.dkm.local")) {
       alert(
         "Akun yang terdaftar menggunakan nomor HP tidak dapat menerima email reset sandi. " +
@@ -922,11 +893,6 @@ async function resetJamaahPassword() {
     alert("Gagal mengirim tautan pemulihan: " + error.message);
   }
 }
-
-
-// =========================================================================
-// SIMPAN PASSWORD BARU JAMAAH
-// =========================================================================
 
 async function handleJamaahNewPassword(e) {
   e.preventDefault();
@@ -959,6 +925,7 @@ async function handleJamaahNewPassword(e) {
 
     state.role = null;
     state.adminUsername = null;
+    state.isSuperadmin = false;
     saveState();
 
     document.getElementById("jamaah-reset-panel").reset();
@@ -971,10 +938,6 @@ async function handleJamaahNewPassword(e) {
     }
   }
 }
-
-// =========================================================================
-// TAMPILKAN / SEMBUNYIKAN PASSWORD (TOMBOL MATA)
-// =========================================================================
 
 function resetPasswordVisibility() {
   document.querySelectorAll("[data-toggle-password]").forEach((btn) => {

@@ -14,7 +14,6 @@ async function syncOnlineData() {
 
   try {
     const [kasRes, jumatRes, pengumumanRes] = await Promise.all([
-      
       supabaseClient.from("kas_masjid").select("*")
         .order("tanggal", { ascending: false })
         .order("id", { ascending: false }),
@@ -26,11 +25,7 @@ async function syncOnlineData() {
         .order("tanggal", { ascending: false })
         .order("id", { ascending: false })
     ]);
-console.log("HASIL SINKRONISASI SUPABASE:", {
-  kas: kasRes.error || kasRes.data,
-  jumat: jumatRes.error || jumatRes.data,
-  pengumuman: pengumumanRes.error || pengumumanRes.data
-});
+
     if (!kasRes.error && Array.isArray(kasRes.data)) {
       state.kas = dedupeById(kasRes.data);
     }
@@ -48,23 +43,21 @@ console.log("HASIL SINKRONISASI SUPABASE:", {
     if (dbMode && dbMode !== state.jamaahDisplayMode) {
       state.jamaahDisplayMode = dbMode;
       updateSuperadminDisplayControls();
+      if (typeof syncTvViewerLayoutClass === "function") {
+        syncTvViewerLayoutClass();
+      }
       applyJamaahDisplayMode();
     }
 
     saveState();
-
   } catch (err) {
-    console.warn(
-      "Gagal sinkronisasi Supabase, memakai cache lokal:",
-      err
-    );
+    console.warn("Gagal sinkronisasi Supabase, memakai cache lokal:", err);
   }
 
   renderKas();
   renderJumat();
   renderPengumuman();
 }
-
 
 // =========================================================================
 // OPERASI SUPABASE: KAS MASJID
@@ -91,7 +84,6 @@ async function addKasOnline(payload) {
   return true;
 }
 
-
 // =========================================================================
 // OPERASI SUPABASE: JADWAL JUMAT
 // =========================================================================
@@ -99,10 +91,8 @@ async function addKasOnline(payload) {
 async function addJumatOnline(payload) {
   if (!isCloudReady()) {
     state.jumat.push({ id: Date.now(), ...payload });
-
     state.jumat = dedupeById(state.jumat)
       .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
-
     saveState();
     renderJumat();
     return true;
@@ -120,15 +110,12 @@ async function addJumatOnline(payload) {
   }
 
   state.jumat.push(data);
-
   state.jumat = dedupeById(state.jumat)
     .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
-
   saveState();
   renderJumat();
   return true;
 }
-
 
 async function updateJumatOnline(id, payload) {
   if (!isCloudReady()) {
@@ -156,12 +143,9 @@ async function updateJumatOnline(id, payload) {
   }
 
   const updatedItem = data || { id, ...payload };
-
   state.jumat = dedupeById(
     state.jumat.map((j) =>
-      String(j.id) === String(id)
-        ? { ...j, ...payload, ...updatedItem }
-        : j
+      String(j.id) === String(id) ? { ...j, ...payload, ...updatedItem } : j
     )
   ).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
 
@@ -169,7 +153,6 @@ async function updateJumatOnline(id, payload) {
   renderJumat();
   return true;
 }
-
 
 // =========================================================================
 // OPERASI SUPABASE: PENGUMUMAN TAKMIR
@@ -200,7 +183,6 @@ async function addPengumumanOnline(payload) {
   return true;
 }
 
-
 async function updatePengumumanOnline(id, payload) {
   if (!isCloudReady()) {
     state.pengumuman = dedupeById(
@@ -208,7 +190,6 @@ async function updatePengumumanOnline(id, payload) {
         String(p.id) === String(id) ? { ...p, ...payload } : p
       )
     );
-
     saveState();
     renderPengumuman();
     return true;
@@ -227,12 +208,9 @@ async function updatePengumumanOnline(id, payload) {
   }
 
   const updatedItem = data || { id, ...payload };
-
   state.pengumuman = dedupeById(
     state.pengumuman.map((p) =>
-      String(p.id) === String(id)
-        ? { ...p, ...payload, ...updatedItem }
-        : p
+      String(p.id) === String(id) ? { ...p, ...payload, ...updatedItem } : p
     )
   );
 
@@ -240,7 +218,6 @@ async function updatePengumumanOnline(id, payload) {
   renderPengumuman();
   return true;
 }
-
 
 async function deletePengumumanOnline(id) {
   if (isCloudReady()) {
@@ -255,16 +232,16 @@ async function deletePengumumanOnline(id) {
     }
   }
 
-  state.pengumuman = state.pengumuman.filter(
-    (p) => String(p.id) !== String(id)
-  );
-
+  state.pengumuman = state.pengumuman.filter((p) => String(p.id) !== String(id));
   saveState();
   renderPengumuman();
   return true;
 }
 
-// Supabase slideshow
+// =========================================================================
+// MODE TAMPILAN JAMAAH (SUPABASE app_settings)
+// =========================================================================
+
 async function fetchJamaahDisplayModeFromDB() {
   if (!supabaseClient) return null;
 

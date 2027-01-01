@@ -55,17 +55,10 @@ function renderKas() {
   const noticeEl = document.getElementById("kas-login-notice");
   const contentEl = document.getElementById("kas-content");
 
-  if (noticeEl) {
-    setElementVisible(noticeEl, !isLoggedIn);
-  }
+  if (noticeEl) setElementVisible(noticeEl, !isLoggedIn);
+  if (contentEl) setElementVisible(contentEl, isLoggedIn);
 
-  if (contentEl) {
-    setElementVisible(contentEl, isLoggedIn);
-  }
-
-  if (!isLoggedIn) {
-    return;
-  }
+  if (!isLoggedIn) return;
 
   const { list: filteredKas, dari, sampai } = getFilteredKas();
 
@@ -96,28 +89,32 @@ function renderKas() {
   if (dari) {
     const tanggal = new Date(dari + "T00:00:00");
     tanggal.setDate(tanggal.getDate() - 1);
-
     const tahun = tanggal.getFullYear();
     const bulan = String(tanggal.getMonth() + 1).padStart(2, "0");
     const hari = String(tanggal.getDate()).padStart(2, "0");
-
     tanggalSaldoAwal = `${tahun}-${bulan}-${hari}`;
   }
 
   const saldoAkhir = saldoAwal + pemasukan - pengeluaran;
 
-  document.getElementById("kas-saldo-awal").textContent = formatRupiah(saldoAwal);
+  const saldoAwalEl = document.getElementById("kas-saldo-awal");
+  const saldoAwalTglEl = document.getElementById("kas-saldo-awal-tanggal");
+  const saldoEl = document.getElementById("kas-saldo");
+  const pemasukanEl = document.getElementById("kas-pemasukan");
+  const pengeluaranEl = document.getElementById("kas-pengeluaran");
 
-  document.getElementById("kas-saldo-awal-tanggal").textContent =
-    tanggalSaldoAwal
+  if (saldoAwalEl) saldoAwalEl.textContent = formatRupiah(saldoAwal);
+  if (saldoAwalTglEl) {
+    saldoAwalTglEl.textContent = tanggalSaldoAwal
       ? "Per " + formatTanggalIndo(tanggalSaldoAwal)
       : "";
-
-  document.getElementById("kas-saldo").textContent = formatRupiah(saldoAkhir);
-  document.getElementById("kas-pemasukan").textContent = formatRupiah(pemasukan);
-  document.getElementById("kas-pengeluaran").textContent = formatRupiah(pengeluaran);
+  }
+  if (saldoEl) saldoEl.textContent = formatRupiah(saldoAkhir);
+  if (pemasukanEl) pemasukanEl.textContent = formatRupiah(pemasukan);
+  if (pengeluaranEl) pengeluaranEl.textContent = formatRupiah(pengeluaran);
 
   const listEl = document.getElementById("kas-list");
+  if (!listEl) return;
 
   if (!filteredKas.length) {
     const emptyMsg =
@@ -134,7 +131,6 @@ function renderKas() {
   listEl.innerHTML = filteredKas
     .map((t) => {
       const isIn = t.jenis === "pemasukan";
-
       return `
         <li class="py-2.5 flex items-center justify-between gap-2 text-sm">
           <div>

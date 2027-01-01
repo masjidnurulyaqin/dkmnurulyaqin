@@ -1,5 +1,5 @@
 // =========================================================================
-// PENGATURAN TAMPILAN SUPERADMIN
+// PENGATURAN TAMPILAN SUPERADMIN & SLIDESHOW TV
 // =========================================================================
 
 function isSlideshowForViewer() {
@@ -32,6 +32,12 @@ function safeSlideImageUrl(url) {
   } catch {
     return "";
   }
+}
+
+function syncTvViewerLayoutClass() {
+  const isViewer = state.role !== "admin";
+  document.body.classList.toggle("tv-viewer-layout", isViewer);
+  document.body.classList.toggle("slideshow-active", isSlideshowForViewer());
 }
 
 function updateSuperadminDisplayControls() {
@@ -83,7 +89,6 @@ async function setJamaahDisplayMode(mode) {
   if (!isSuperadmin()) return;
 
   const normalizedMode = mode === "slideshow" ? "slideshow" : "normal";
-
   state.jamaahDisplayMode = normalizedMode;
   saveState();
   updateSuperadminDisplayControls();
@@ -93,48 +98,7 @@ async function setJamaahDisplayMode(mode) {
 }
 
 // =========================================================================
-// NAVBAR SLIDESHOW
-// =========================================================================
-
-let navbarHideTimeout = null;
-let slideshowInteractionBound = false;
-
-function showNavbarTemporarilyInSlideshow() {
-  const headerEl = document.getElementById("top-navbar") || document.querySelector("header");
-  if (!headerEl) return;
-
-  setElementVisible(headerEl, true);
-
-  if (navbarHideTimeout) {
-    clearTimeout(navbarHideTimeout);
-  }
-
-  if (isSlideshowForViewer()) {
-    navbarHideTimeout = setTimeout(() => {
-      if (isSlideshowForViewer() && headerEl) {
-        setElementVisible(headerEl, false);
-      }
-    }, 4000);
-  }
-}
-
-function bindSlideshowTouchNavbar() {
-  if (slideshowInteractionBound) return;
-  slideshowInteractionBound = true;
-
-  const revealOnTouch = () => {
-    if (isSlideshowForViewer()) {
-      showNavbarTemporarilyInSlideshow();
-    }
-  };
-
-  document.addEventListener("touchstart", revealOnTouch, { passive: true });
-  document.addEventListener("pointerdown", revealOnTouch, { passive: true });
-  document.addEventListener("mousemove", revealOnTouch, { passive: true });
-}
-
-// =========================================================================
-// JEDA SLIDESHOW
+// JEDA SLIDESHOW & NAVIGASI
 // =========================================================================
 
 let slideshowResumeTimeout = null;
@@ -169,10 +133,7 @@ function handleMobileNavClick(event, selector) {
   pauseJamaahSlideshowTemporarily();
 
   if (isSlideshowForViewer()) {
-    const qrisCard =
-      document.getElementById("qris-card-wrapper") ||
-      document.getElementById("qris-image")?.closest("div.mt-4.pt-4.border-t");
-
+    const qrisCard = document.getElementById("qris-card-wrapper");
     const kasSec = document.getElementById("sec-kas");
     const jumatSec = document.getElementById("sec-jumat");
     const kasJumatGrid = kasSec?.parentElement || jumatSec?.parentElement;
@@ -182,10 +143,9 @@ function handleMobileNavClick(event, selector) {
     const showKas = selector === "#sec-kas";
     const showJumat = selector === "#sec-jumat";
     const showPengumuman = selector === "#sec-pengumuman";
-    const showKasOrJumat = showKas || showJumat;
 
     setElementVisible(qrisCard, showQris);
-    setElementVisible(kasJumatGrid, showKasOrJumat);
+    setElementVisible(kasJumatGrid, showKas || showJumat);
     setElementVisible(kasSec, showKas);
     setElementVisible(jumatSec, showJumat);
     setElementVisible(pengumumanSec, showPengumuman);
@@ -197,7 +157,6 @@ function handleMobileNavClick(event, selector) {
   }
 
   const target = document.querySelector(selector);
-
   if (target) {
     target.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -207,11 +166,6 @@ function stopJamaahSlideshow() {
   if (jamaahSlideInterval) {
     clearInterval(jamaahSlideInterval);
     jamaahSlideInterval = null;
-  }
-
-  if (navbarHideTimeout) {
-    clearTimeout(navbarHideTimeout);
-    navbarHideTimeout = null;
   }
 
   const headerEl = document.getElementById("top-navbar") || document.querySelector("header");
@@ -294,7 +248,7 @@ function renderPengumumanSlideByIndex(idx, part = "text") {
         showImageOnly
           ? `
             ${judulText ? `<h3 class="font-extrabold text-slate-900 text-xl sm:text-2xl leading-snug">${escapeSlideHtml(judulText)}</h3>` : ""}
-            <img src="${escapeSlideHtml(safeImg)}" alt="${escapeSlideHtml(judulText || "Gambar Pengumuman")}" class="w-full max-h-[70vh] object-contain rounded-xl border border-emerald-200 bg-white" />
+            <img src="${escapeSlideHtml(safeImg)}" alt="${escapeSlideHtml(judulText || "Gambar Pengumuman")}" class="w-full max-h-[60vh] object-contain rounded-xl border border-emerald-200 bg-white" />
           `
           : `
             ${judulText ? `<h3 class="font-extrabold text-slate-900 text-xl sm:text-2xl leading-snug">${escapeSlideHtml(judulText)}</h3>` : ""}
@@ -306,16 +260,12 @@ function renderPengumumanSlideByIndex(idx, part = "text") {
 }
 
 // =========================================================================
-// RENDER SLIDE AKTIF
+// RENDER SLIDE AKTIF (KOLOM KANAN TETAP BERPUTAR, KIRI & HEADER TETAP)
 // =========================================================================
 
 function renderActiveJamaahSlide() {
   const sholatSec = document.getElementById("sec-sholat");
-
-  const qrisCard =
-    document.getElementById("qris-card-wrapper") ||
-    document.getElementById("qris-image")?.closest("div.mt-4.pt-4.border-t");
-
+  const qrisCard = document.getElementById("qris-card-wrapper");
   const kasSec = document.getElementById("sec-kas");
   const jumatSec = document.getElementById("sec-jumat");
   const kasJumatGrid = kasSec?.parentElement || jumatSec?.parentElement;
@@ -327,16 +277,13 @@ function renderActiveJamaahSlide() {
   const currentSlide = queue[jamaahSlideIndex % queue.length];
   const activeType = currentSlide.type;
 
-  const showKasOrJumat = activeType === "kas" || activeType === "jumat";
-  const showPengumuman = activeType === "pengumuman";
-
   setElementVisible(qrisCard, activeType === "qris");
-  setElementVisible(kasJumatGrid, showKasOrJumat);
+  setElementVisible(kasJumatGrid, activeType === "kas" || activeType === "jumat");
   setElementVisible(kasSec, activeType === "kas");
   setElementVisible(jumatSec, activeType === "jumat");
-  setElementVisible(pengumumanSec, showPengumuman);
+  setElementVisible(pengumumanSec, activeType === "pengumuman");
 
-  if (showPengumuman) {
+  if (activeType === "pengumuman") {
     renderPengumumanSlideByIndex(currentSlide.pengumumanIndex, currentSlide.part);
   } else {
     setPengumumanFullLayout(false);
@@ -345,19 +292,15 @@ function renderActiveJamaahSlide() {
 }
 
 // =========================================================================
-// AKTIFKAN MODE SLIDESHOW
+// AKTIFKAN MODE TAMPILAN
 // =========================================================================
 
 function applyJamaahDisplayMode() {
   stopJamaahSlideshow();
-  bindSlideshowTouchNavbar();
+  syncTvViewerLayoutClass();
 
   const sholatSec = document.getElementById("sec-sholat");
-
-  const qrisCard =
-    document.getElementById("qris-card-wrapper") ||
-    document.getElementById("qris-image")?.closest("div.mt-4.pt-4.border-t");
-
+  const qrisCard = document.getElementById("qris-card-wrapper");
   const kasSec = document.getElementById("sec-kas");
   const jumatSec = document.getElementById("sec-jumat");
   const kasJumatGrid = kasSec?.parentElement || jumatSec?.parentElement;
@@ -365,19 +308,17 @@ function applyJamaahDisplayMode() {
   const headerEl = document.getElementById("top-navbar") || document.querySelector("header");
 
   setElementVisible(sholatSec, true);
+  setElementVisible(headerEl, true);
 
   if (!isSlideshowForViewer()) {
     setPengumumanFullLayout(false);
     renderPengumuman();
 
-    [headerEl, qrisCard, kasJumatGrid, kasSec, jumatSec, pengumumanSec].forEach((el) => {
+    [qrisCard, kasJumatGrid, kasSec, jumatSec, pengumumanSec].forEach((el) => {
       setElementVisible(el, true);
     });
-
     return;
   }
-
-  setElementVisible(headerEl, false);
 
   jamaahSlideIndex = 0;
   renderActiveJamaahSlide();

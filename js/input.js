@@ -5,11 +5,15 @@
 function onKasFilterChange() {
   if (state.role !== "admin") return;
 
-  const dari = document.getElementById("kas-filter-dari")?.value || "";
-  const sampai = document.getElementById("kas-filter-sampai")?.value || "";
+  const dariEl = document.getElementById("kas-filter-dari");
+  const sampaiEl = document.getElementById("kas-filter-sampai");
+  const dari = dariEl?.value || "";
+  const sampai = sampaiEl?.value || "";
 
   if (dari && sampai && dari > sampai) {
     alert("Tanggal 'Dari' tidak boleh lebih besar dari tanggal 'Sampai'.");
+    if (dariEl) dariEl.value = state.kasFilterDari || "";
+    if (sampaiEl) sampaiEl.value = state.kasFilterSampai || "";
     return;
   }
 
@@ -24,7 +28,7 @@ function getFilteredKas() {
   const sampai = state.kasFilterSampai || "";
 
   if (dari && sampai && dari > sampai) {
-    return { list: state.kas, dari: "", sampai: "" };
+    return { list: [], dari, sampai };
   }
 
   const list = state.kas.filter((t) => {
@@ -61,7 +65,6 @@ function resetFilterKas() {
 function downloadKasPDF() {
   const { list: filteredKas, dari, sampai } = getFilteredKas();
 
-  // Hitung saldo awal sebelum tanggal mulai
   const transaksiSebelum = state.kas.filter((t) => {
     const tgl = String(t.tanggal || "").slice(0, 10);
     return dari && tgl < dari;
@@ -77,21 +80,16 @@ function downloadKasPDF() {
 
   const saldoAwal = pemasukanAwal - pengeluaranAwal;
 
-  // Tentukan tanggal sebelum periode filter
   let tanggalSaldoAwal = "";
-
   if (dari) {
     const tanggal = new Date(dari + "T00:00:00");
     tanggal.setDate(tanggal.getDate() - 1);
-
     const tahun = tanggal.getFullYear();
     const bulan = String(tanggal.getMonth() + 1).padStart(2, "0");
     const hari = String(tanggal.getDate()).padStart(2, "0");
-
     tanggalSaldoAwal = `${tahun}-${bulan}-${hari}`;
   }
 
-  // Hitung transaksi dalam periode
   const pemasukan = filteredKas
     .filter((t) => t.jenis === "pemasukan")
     .reduce((a, t) => a + Number(t.nominal), 0);
@@ -107,12 +105,11 @@ function downloadKasPDF() {
       ? `${dari ? formatTanggalIndo(dari) : "Awal"} s/d ${sampai ? formatTanggalIndo(sampai) : "Akhir"}`
       : "Semua Periode";
 
-  // Susun daftar transaksi
   const rows = filteredKas
     .map((t) => `
       <tr style="border-bottom:1px solid #eee">
-        <td style="padding:8px">${formatTanggalIndo(t.tanggal)}</td>
-        <td style="padding:8px">${t.keterangan}</td>
+        <td style="padding:8px">${escapeHtml(formatTanggalIndo(t.tanggal))}</td>
+        <td style="padding:8px">${escapeHtml(t.keterangan)}</td>
         <td style="padding:8px;text-align:right;color:${t.jenis === "pemasukan" ? "green" : "red"}">
           ${t.jenis === "pemasukan" ? "+" : "-"} ${formatRupiah(t.nominal)}
         </td>
@@ -120,7 +117,6 @@ function downloadKasPDF() {
     `)
     .join("");
 
-  // Tanggal cetak
   document.getElementById("laporanKasTanggal").textContent =
     "Periode: " + periodeLabel +
     " • Dicetak: " +
@@ -131,53 +127,37 @@ function downloadKasPDF() {
       year: "numeric"
     });
 
-  // Isi laporan
   document.getElementById("laporanKasIsi").innerHTML = `
-    <p><b>Periode Laporan:</b> ${periodeLabel}</p>
-
+    <p><b>Periode Laporan:</b> ${escapeHtml(periodeLabel)}</p>
     <br>
-
     <p>
       <b>Saldo Awal:</b> ${formatRupiah(saldoAwal)}
       ${tanggalSaldoAwal
-        ? `<br><span style="font-size:12px;color:#64748b">
-            Per ${formatTanggalIndo(tanggalSaldoAwal)}
-          </span>`
+        ? `<br><span style="font-size:12px;color:#64748b">Per ${escapeHtml(formatTanggalIndo(tanggalSaldoAwal))}</span>`
         : ""}
     </p>
-
     <br>
-
     <table style="width:100%;border-collapse:collapse;font-size:13px">
       <tr style="background:#f1f5f9">
         <th style="padding:8px;text-align:left">Tanggal</th>
         <th style="padding:8px;text-align:left">Keterangan</th>
         <th style="padding:8px;text-align:right">Nominal</th>
       </tr>
-
       ${rows || '<tr><td colspan="3" style="padding:10px;text-align:center">Tidak ada transaksi pada rentang tanggal ini</td></tr>'}
     </table>
-
     <br>
-
     <p><b>Pemasukan Periode:</b> ${formatRupiah(pemasukan)}</p>
     <p><b>Pengeluaran Periode:</b> ${formatRupiah(pengeluaran)}</p>
-
     <p style="font-size:18px;margin:12px 0">
       <b>Saldo Akhir: ${formatRupiah(saldoAkhir)}</b>
     </p>
-
     <br><br>
-
     <p>Mengetahui, Ketua Takmir Masjid Nurul Yaqin</p>
     <br><br><br>
     <p>___________________</p>
   `;
 
-  setElementVisible(
-    document.getElementById("laporanKasBox"),
-    true
-  );
+  setElementVisible(document.getElementById("laporanKasBox"), true);
 }
 
 // =========================================================================
@@ -191,8 +171,7 @@ async function addKasTransaction(e) {
   const jenis = document.getElementById("kas-jenis").value;
   const nominal = Number(document.getElementById("kas-nominal").value);
   const keterangan = document.getElementById("kas-keterangan").value.trim();
-  const tanggalInput =
-    document.getElementById("kas-tanggal")?.value || getTodayLocalISO();
+  const tanggalInput = document.getElementById("kas-tanggal")?.value || getTodayLocalISO();
 
   if (!nominal || nominal <= 0 || !keterangan || !tanggalInput) {
     return alert("Lengkapi tanggal, nominal & keterangan!");
@@ -207,7 +186,9 @@ async function addKasTransaction(e) {
 
   if (!ok) return;
 
-  state.kas.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  state.kas.sort((a, b) =>
+    String(b.tanggal || "").localeCompare(String(a.tanggal || ""))
+  );
   saveState();
   renderKas();
 
@@ -221,17 +202,10 @@ async function addKasTransaction(e) {
 
 async function deleteKas(id) {
   if (state.role !== "admin") return;
-
-  if (!confirm("Yakin mau hapus transaksi kas ini? Saldo akan dihitung ulang otomatis.")) {
-    return;
-  }
+  if (!confirm("Yakin mau hapus transaksi kas ini? Saldo akan dihitung ulang otomatis.")) return;
 
   if (isCloudReady()) {
-    const { error } = await supabaseClient
-      .from("kas_masjid")
-      .delete()
-      .eq("id", id);
-
+    const { error } = await supabaseClient.from("kas_masjid").delete().eq("id", id);
     if (error) {
       alert("Gagal menghapus transaksi kas di server: " + error.message);
       return;
@@ -245,17 +219,10 @@ async function deleteKas(id) {
 
 async function deleteSemuaKas() {
   if (state.role !== "admin") return;
-
-  if (!confirm("Yakin hapus SEMUA riwayat kas? Ini tidak bisa dibatalkan!")) {
-    return;
-  }
+  if (!confirm("Yakin hapus SEMUA riwayat kas? Ini tidak bisa dibatalkan!")) return;
 
   if (isCloudReady()) {
-    const { error } = await supabaseClient
-      .from("kas_masjid")
-      .delete()
-      .not("id", "is", null);
-
+    const { error } = await supabaseClient.from("kas_masjid").delete().not("id", "is", null);
     if (error) {
       alert("Gagal menghapus semua kas di server: " + error.message);
       return;
@@ -268,10 +235,7 @@ async function deleteSemuaKas() {
 }
 
 function tutupLaporanKas() {
-  setElementVisible(
-    document.getElementById("laporanKasBox"),
-    false
-  );
+  setElementVisible(document.getElementById("laporanKasBox"), false);
 }
 
 // =========================================================================
@@ -311,13 +275,10 @@ function startEditJumat(id) {
 
 function resetJumatForm(form) {
   editingJumatId = null;
-
   if (form) {
     form.reset();
-
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.textContent = "Simpan Jadwal Jumat";
-
     setElementVisible(form, false);
   }
 }
@@ -341,14 +302,12 @@ async function addJumatSchedule(e) {
   if (editingJumatId !== null) {
     const ok = await updateJumatOnline(editingJumatId, payload);
     if (!ok) return;
-
     resetJumatForm(form);
     return;
   }
 
   const ok = await addJumatOnline(payload);
   if (!ok) return;
-
   resetJumatForm(form);
 }
 
@@ -357,18 +316,11 @@ async function deleteJumat(id) {
   if (!confirm("Hapus jadwal Jumat ini?")) return;
 
   if (isCloudReady()) {
-    const { error } = await supabaseClient
-      .from("jadwal_jumat")
-      .delete()
-      .eq("id", id);
-
-    if (error) {
-      return alert("Gagal menghapus di server: " + error.message);
-    }
+    const { error } = await supabaseClient.from("jadwal_jumat").delete().eq("id", id);
+    if (error) return alert("Gagal menghapus di server: " + error.message);
   }
 
   state.jumat = state.jumat.filter((j) => String(j.id) !== String(id));
-
   if (editingJumatId !== null && String(editingJumatId) === String(id)) {
     editingJumatId = null;
   }
@@ -390,7 +342,6 @@ let removeExistingImageRequested = false;
 function setEditDeleteImageButtonVisible(visible) {
   const btn = document.getElementById("btn-hapus-gambar-edit");
   if (!btn) return;
-
   setElementVisible(btn, visible);
 }
 
@@ -411,10 +362,8 @@ function removeExistingPengumumanImage() {
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
-
     reader.readAsDataURL(file);
   });
 }
@@ -422,7 +371,6 @@ function readFileAsDataUrl(file) {
 function setPengumumanImagePreview(src) {
   const wrap = document.getElementById("pengumuman-gambar-preview-wrap");
   const img = document.getElementById("pengumuman-gambar-preview");
-
   if (!wrap || !img) return;
 
   if (src) {
@@ -484,15 +432,11 @@ async function uploadPengumumanImage(file) {
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "");
 
-      const filePath =
-        `takmir/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const filePath = `takmir/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
       const { error: uploadErr } = await supabaseClient.storage
         .from(PENGUMUMAN_BUCKET)
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: false
-        });
+        .upload(filePath, file, { cacheControl: "3600", upsert: false });
 
       if (!uploadErr) {
         const { data: urlData } = supabaseClient.storage
@@ -511,27 +455,18 @@ async function uploadPengumumanImage(file) {
 
 function extractPengumumanStoragePath(imageUrl) {
   if (!imageUrl || typeof imageUrl !== "string") return "";
-
-  const marker =
-    `/storage/v1/object/public/${PENGUMUMAN_BUCKET}/`;
-
+  const marker = `/storage/v1/object/public/${PENGUMUMAN_BUCKET}/`;
   const idx = imageUrl.indexOf(marker);
   if (idx === -1) return "";
-
-  return decodeURIComponent(
-    imageUrl.slice(idx + marker.length).split("?")[0]
-  );
+  return decodeURIComponent(imageUrl.slice(idx + marker.length).split("?")[0]);
 }
 
 async function deletePengumumanImageFromStorage(imageUrl) {
   const path = extractPengumumanStoragePath(imageUrl);
-
   if (!path || !isCloudReady()) return;
 
   try {
-    await supabaseClient.storage
-      .from(PENGUMUMAN_BUCKET)
-      .remove([path]);
+    await supabaseClient.storage.from(PENGUMUMAN_BUCKET).remove([path]);
   } catch {
     // Abaikan jika gagal menghapus gambar lama
   }
@@ -544,13 +479,8 @@ async function deletePengumumanImageFromStorage(imageUrl) {
 function startEditPengumuman(id) {
   if (state.role !== "admin") return;
 
-  const item = state.pengumuman.find(
-    (p) => String(p.id) === String(id)
-  );
-
-  if (!item) {
-    return alert("Data pengumuman tidak ditemukan.");
-  }
+  const item = state.pengumuman.find((p) => String(p.id) === String(id));
+  if (!item) return alert("Data pengumuman tidak ditemukan.");
 
   editingPengumumanId = item.id;
   pendingPengumumanFile = null;
@@ -568,43 +498,30 @@ function startEditPengumuman(id) {
   }
 
   if (gambarInputEl) gambarInputEl.value = "";
-
   setPengumumanImagePreview(existingPengumumanImageUrl);
   setEditDeleteImageButtonVisible(Boolean(existingPengumumanImageUrl));
 
   judulEl.value = item.judul || "";
 
   if (item.kategori) {
-    const hasOption = Array.from(kategoriEl.options).some(
-      (opt) => opt.value === item.kategori
-    );
-
+    const hasOption = Array.from(kategoriEl.options).some((opt) => opt.value === item.kategori);
     if (!hasOption) {
       const opt = document.createElement("option");
       opt.value = item.kategori;
       opt.textContent = item.kategori;
       kategoriEl.appendChild(opt);
     }
-
     kategoriEl.value = item.kategori;
   }
 
   isiEl.value = item.isi || "";
-
   setElementVisible(form, true);
 
   const submitBtn = form.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.textContent = "Perbarui Pengumuman";
 
-  if (submitBtn) {
-    submitBtn.textContent = "Perbarui Pengumuman";
-  }
-
-  form.scrollIntoView({
-    behavior: "smooth",
-    block: "nearest"
-  });
+  form.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
-
 
 function resetPengumumanForm(form) {
   editingPengumumanId = null;
@@ -617,34 +534,20 @@ function resetPengumumanForm(form) {
 
   if (form) {
     form.reset();
-
     const submitBtn = form.querySelector('button[type="submit"]');
-
-    if (submitBtn) {
-      submitBtn.textContent = "Terbitkan Pengumuman";
-    }
-
+    if (submitBtn) submitBtn.textContent = "Terbitkan Pengumuman";
     setElementVisible(form, false);
   }
 }
 
-
 async function addPengumuman(e) {
   e.preventDefault();
-
   if (state.role !== "admin") return;
 
   const form = e.target;
-
-  const judul = (
-    document.getElementById("pengumuman-judul")?.value || ""
-  ).trim();
-
+  const judul = (document.getElementById("pengumuman-judul")?.value || "").trim();
   const kategori = document.getElementById("pengumuman-kategori").value;
-
-  const isi = (
-    document.getElementById("pengumuman-isi")?.value || ""
-  ).trim();
+  const isi = (document.getElementById("pengumuman-isi")?.value || "").trim();
 
   const hasImageNow = Boolean(
     pendingPengumumanFile ||
@@ -652,35 +555,22 @@ async function addPengumuman(e) {
   );
 
   if (!judul && !isi && !hasImageNow) {
-    return alert(
-      "Isi minimal salah satu: judul, isi pengumuman, atau gambar!"
-    );
+    return alert("Isi minimal salah satu: judul, isi pengumuman, atau gambar!");
   }
 
-  const previousImageUrl =
-    editingPengumumanId !== null
-      ? (existingPengumumanImageUrl || "")
-      : "";
-
-  let gambarUrl = removeExistingImageRequested
-    ? ""
-    : (existingPengumumanImageUrl || "");
+  const previousImageUrl = editingPengumumanId !== null ? (existingPengumumanImageUrl || "") : "";
+  let gambarUrl = removeExistingImageRequested ? "" : (existingPengumumanImageUrl || "");
 
   if (pendingPengumumanFile) {
     try {
       gambarUrl = await uploadPengumumanImage(pendingPengumumanFile);
     } catch (err) {
-      return alert(
-        err.message || "Gagal memproses gambar pengumuman."
-      );
+      return alert(err.message || "Gagal memproses gambar pengumuman.");
     }
   }
 
   if (editingPengumumanId !== null) {
-    const existing = state.pengumuman.find(
-      (p) => String(p.id) === String(editingPengumumanId)
-    );
-
+    const existing = state.pengumuman.find((p) => String(p.id) === String(editingPengumumanId));
     const payload = {
       judul,
       kategori,
@@ -689,11 +579,7 @@ async function addPengumuman(e) {
       gambar_url: gambarUrl || null
     };
 
-    const ok = await updatePengumumanOnline(
-      editingPengumumanId,
-      payload
-    );
-
+    const ok = await updatePengumumanOnline(editingPengumumanId, payload);
     if (!ok) return;
 
     if (previousImageUrl && previousImageUrl !== gambarUrl) {
@@ -713,54 +599,38 @@ async function addPengumuman(e) {
   });
 
   if (!ok) return;
-
   resetPengumumanForm(form);
 }
 
-
 async function deletePengumuman(id) {
   if (state.role !== "admin") return;
-
   if (!confirm("Yakin mau hapus pengumuman ini?")) return;
 
-  const targetItem = state.pengumuman.find(
-    (p) => String(p.id) === String(id)
-  );
-
+  const targetItem = state.pengumuman.find((p) => String(p.id) === String(id));
   const targetImageUrl = targetItem?.gambar_url || "";
 
-  if (
-    editingPengumumanId !== null &&
-    String(editingPengumumanId) === String(id)
-  ) {
+  if (editingPengumumanId !== null && String(editingPengumumanId) === String(id)) {
     editingPengumumanId = null;
   }
 
   const ok = await deletePengumumanOnline(id);
-
   if (ok && targetImageUrl) {
     await deletePengumumanImageFromStorage(targetImageUrl);
   }
 }
 
-
 function openPengumumanModal(id) {
-  const item = state.pengumuman.find(
-    (p) => String(p.id) === String(id)
-  );
-
+  const item = state.pengumuman.find((p) => String(p.id) === String(id));
   if (!item) return;
 
   const modal = document.getElementById("modal-pengumuman");
 
   document.getElementById("modal-kategori").textContent = item.kategori;
   document.getElementById("modal-judul").textContent = item.judul;
-  document.getElementById("modal-tanggal").textContent =
-    formatTanggalIndo(item.tanggal);
+  document.getElementById("modal-tanggal").textContent = formatTanggalIndo(item.tanggal);
   document.getElementById("modal-isi").textContent = item.isi;
 
   const modalImg = document.getElementById("modal-gambar");
-
   if (modalImg) {
     if (item.gambar_url) {
       modalImg.src = item.gambar_url;
@@ -778,13 +648,9 @@ function openPengumumanModal(id) {
   }
 }
 
-
 function closeModal() {
   const modal = document.getElementById("modal-pengumuman");
-
-  if (modal) {
-    setElementVisible(modal, false);
-  }
+  if (modal) setElementVisible(modal, false);
 }
 
 // =========================================================================
@@ -800,12 +666,8 @@ function toggleForm(formId) {
   if (formId === "form-jumat") {
     editingJumatId = null;
     form.reset();
-
     const submitBtn = form.querySelector('button[type="submit"]');
-
-    if (submitBtn) {
-      submitBtn.textContent = "Simpan Jadwal Jumat";
-    }
+    if (submitBtn) submitBtn.textContent = "Simpan Jadwal Jumat";
   }
 
   if (formId === "form-pengumuman") {
@@ -818,21 +680,13 @@ function toggleForm(formId) {
     setEditDeleteImageButtonVisible(false);
 
     form.reset();
-
     const submitBtn = form.querySelector('button[type="submit"]');
-
-    if (submitBtn) {
-      submitBtn.textContent = "Terbitkan Pengumuman";
-    }
+    if (submitBtn) submitBtn.textContent = "Terbitkan Pengumuman";
   }
 
-  const willShow =
-    form.classList.contains("hidden") ||
-    form.style.display === "none";
-
+  const willShow = form.classList.contains("hidden") || form.style.display === "none";
   setElementVisible(form, willShow);
 }
-
 
 function cancelForm(formId) {
   const form = document.getElementById(formId);
@@ -852,10 +706,7 @@ function cancelForm(formId) {
 
   if (formId === "form-kas") {
     const kasTgl = document.getElementById("kas-tanggal");
-
-    if (kasTgl) {
-      kasTgl.value = getTodayLocalISO();
-    }
+    if (kasTgl) kasTgl.value = getTodayLocalISO();
   }
 
   setElementVisible(form, false);

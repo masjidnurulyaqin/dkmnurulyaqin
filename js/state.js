@@ -3,6 +3,7 @@
 // =========================================================================
 
 const STORAGE_KEY = "dkm_app_state_v2";
+
 // =========================================================================
 // LOKASI TETAP MASJID NURUL YAQIN
 // =========================================================================
@@ -12,32 +13,40 @@ const MASJID_LOCATION = {
   longitude: 107.1708282,
   label: "Cikarang Pusat, Kabupaten Bekasi"
 };
+
 // =========================================================================
-// KONFIGURASI PENCARIAN LOKASI KECAMATAN
+// KONFIGURASI PENCARIAN LOKASI MANUAL (KOORDINAT)
 // =========================================================================
 
-const KECAMATAN_LOCATION = {
+const MANUAL_LOCATION = {
   latitude: null,
   longitude: null,
-  label: "",
-  city: "",
-  province: ""
+  label: ""
 };
-
 
 const DEFAULT_STATE = {
   role: null,
   adminUsername: null,
+  userGreetingName: null,
   jamaahDisplayMode: "normal",
   masjidName: "Masjid Nurul Yaqin PT STEP",
   city: "Bekasi",
   country: "Indonesia",
-  locationMode: "masjid",
+  locationMode: "masjid", // "masjid" | "gps" | "manual"
   gpsCoords: null,
-  kecamatanCoords: null,
-  kecamatanLabel: "",
-  prayerOffsetMin: 0,
+  manualCoords: null, // { lat, lon, label }
+  prayerOffsetMin: 0, // cadangan kompatibilitas lama
+  prayerOffsets: {
+    Imsak: 0,
+    Fajr: 0,
+    Sunrise: 0,
+    Dhuhr: 0,
+    Asr: 0,
+    Maghrib: 0,
+    Isha: 0
+  },
   prayerTimings: null,
+  hijriDateText: "",
   kasFilterDari: "",
   kasFilterSampai: "",
 
@@ -92,7 +101,7 @@ let jamaahSlideIndex = 0;
 let slideshowPengumumanCursor = 0;
 let editingJumatId = null;
 let editingPengumumanId = null;
-/*
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -102,47 +111,45 @@ function loadState() {
     }
 
     const savedState = JSON.parse(raw);
-
-    return {
-      ...DEFAULT_STATE,
-      ...savedState,
-      locationMode: savedState.locationMode === "gps"
-        ? "masjid"
-        : savedState.locationMode
-    };
-  } catch {
-    return structuredClone(DEFAULT_STATE);
-  }
-}
-*/
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-
-    if (!raw) {
-      return structuredClone(DEFAULT_STATE);
-    }
-
-    const savedState = JSON.parse(raw);
+    let mutated = false;
 
     // Migrasi lokasi lama satu kali saja
     if (!savedState.locationModeMigrated) {
       if (savedState.locationMode === "gps") {
         savedState.locationMode = "masjid";
       }
-
       savedState.locationModeMigrated = true;
-
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(savedState)
-      );
+      mutated = true;
     }
 
-    return {
-      ...DEFAULT_STATE,
-      ...savedState
+    // Migrasi mode kecamatan lama ke manual koordinat
+    if (savedState.locationMode === "kecamatan") {
+      savedState.locationMode = savedState.manualCoords ? "manual" : "masjid";
+      mutated = true;
+    }
+
+    const legacyOffset = Number(savedState.prayerOffsetMin || 0);
+    const mergedOffsets = {
+      Imsak: savedState.prayerOffsets?.Imsak ?? legacyOffset,
+      Fajr: savedState.prayerOffsets?.Fajr ?? legacyOffset,
+      Sunrise: savedState.prayerOffsets?.Sunrise ?? legacyOffset,
+      Dhuhr: savedState.prayerOffsets?.Dhuhr ?? legacyOffset,
+      Asr: savedState.prayerOffsets?.Asr ?? legacyOffset,
+      Maghrib: savedState.prayerOffsets?.Maghrib ?? legacyOffset,
+      Isha: savedState.prayerOffsets?.Isha ?? legacyOffset
     };
+
+    const merged = {
+      ...DEFAULT_STATE,
+      ...savedState,
+      prayerOffsets: mergedOffsets
+    };
+
+    if (mutated) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    }
+
+    return merged;
   } catch {
     return structuredClone(DEFAULT_STATE);
   }
@@ -162,9 +169,9 @@ function updateTakmirTickerVisibility() {
   const ticker = document.getElementById("pesan-takmir-ticker");
   if (!ticker) return;
 
-  setElementVisible(ticker, true);
+  const isLoggedIn = Boolean(state.role);
+  setElementVisible(ticker, isLoggedIn);
 }
-
 
 function getTodayLocalISO() {
   const now = new Date();
@@ -183,6 +190,7 @@ function formatTanggalIndo(dateStr) {
   if (!dateStr) return "";
 
   const d = new Date(dateStr + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return String(dateStr);
 
   return d.toLocaleDateString("id-ID", {
     weekday: "long",
