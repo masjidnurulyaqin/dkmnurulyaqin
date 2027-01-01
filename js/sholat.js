@@ -90,10 +90,14 @@ function initManualMap(lat, lon) {
   updateCenterPinBadge(safeLat, safeLon);
 
   if (!manualMap) {
-    manualMap = L.map(container, {
-      zoomControl: false,
-      attributionControl: true
-    }).setView([safeLat, safeLon], 16);
+  manualMap = L.map(container, {
+  zoomControl: false,
+  attributionControl: false
+}).setView([safeLat, safeLon], 16);
+
+L.control.attribution({
+  prefix: '<a href="https://leafletjs.com/" title="A JavaScript library for interactive maps">Leaflet</a>'
+}).addTo(manualMap);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
