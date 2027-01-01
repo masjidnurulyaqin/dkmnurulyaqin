@@ -20,6 +20,11 @@ html {
 #manual-map-container .leaflet-control-attribution {
   font-size: 9px;
 }
+#manual-map-container .leaflet-control-attribution svg,
+#manual-map-container .leaflet-control-attribution img,
+#manual-map-container .leaflet-control-attribution .leaflet-attribution-flag {
+  display: none !important;
+}
 
 /* Center-pin overlay untuk modal peta lokasi */
 .center-pin-overlay {
