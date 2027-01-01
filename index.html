@@ -150,46 +150,45 @@
   <!-- ==================== HALAMAN BERANDA ==================== -->
   <div id="app-view" style="display: none;" class="hidden flex-1 flex flex-col">
 
-    <!-- Top Navbar (Kiri: Logo + Nama DKM | Tengah: Jam | Kanan: Tanggal Masehi & Hijriyah) -->
+    <!-- Header: Logo/Nama di kiri, Jam di tengah, Tanggal di kanan (TV pakai grid 3 kolom via CSS) -->
     <header id="top-navbar" class="bg-emerald-900 text-white sticky top-0 z-30 shadow-md transition-all duration-300">
-      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div id="header-brand-left" class="flex items-center gap-3">
-          <img src="logo.png" alt="Logo Masjid" class="w-11 h-11 rounded-xl object-cover shrink-0" onerror="this.style.display='none'" />
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 id="header-masjid-name" class="font-bold text-base sm:text-lg leading-tight">Masjid Nurul Yaqin PT STEP</h1>
-              <span id="role-badge" class="text-xs px-2 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100">
-                Jama'ah
-              </span>
-            </div>
-            <div id="header-dates-right" class="text-xs text-emerald-200 leading-tight mt-0.5">
-              <span id="header-date"></span>
-              <span id="header-hijri-date" class="block text-amber-200/90 font-medium"></span>
-            </div>
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- KIRI: LOGO DAN NAMA MASJID -->
+        <div id="header-brand-left" class="flex items-center gap-3 min-w-0 shrink-0">
+          <img src="logo.png" alt="Logo Masjid Nurul Yaqin" class="w-12 h-12 lg:w-16 lg:h-16 rounded-xl object-cover shrink-0" onerror="this.style.display='none'" />
+          <div class="min-w-0">
+            <h1 id="header-masjid-name" class="font-extrabold text-base sm:text-lg lg:text-xl leading-tight truncate">Masjid Nurul Yaqin PT STEP</h1>
+            <p class="text-xs lg:text-sm text-emerald-200 mt-0.5">Sistem Informasi DKM</p>
+            <span id="role-badge" class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-700 text-emerald-100">Jama'ah</span>
           </div>
         </div>
 
-        <div id="header-clock-wrap" class="hidden lg:block text-center">
-          <div id="header-clock" class="text-3xl font-mono font-extrabold tracking-widest text-amber-300">
-            00:00:00
-          </div>
+        <!-- TENGAH: JAM DIGITAL -->
+        <div id="header-clock-wrap" class="hidden text-center">
+          <div id="header-clock" class="text-3xl sm:text-4xl lg:text-5xl font-mono font-extrabold tracking-widest text-amber-300">00:00:00</div>
         </div>
 
-        <div class="flex items-center gap-3">
-          <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-emerald-100">
+        <!-- KANAN: TANGGAL MASEHI DAN HIJRIYAH -->
+        <div id="header-dates-right" class="hidden flex-col items-center lg:items-end text-center lg:text-right leading-tight">
+          <span id="header-date" class="text-sm sm:text-base lg:text-lg font-bold text-white"></span>
+          <span id="header-hijri-date" class="text-xs sm:text-sm lg:text-base text-amber-200 font-semibold mt-1"></span>
+        </div>
+
+        <!-- Navigasi & Akun sejajar di sebelah kanan -->
+        <div class="header-actions flex items-center justify-center md:justify-end gap-3 flex-wrap">
+          <nav class="hidden md:flex items-center gap-4 text-sm font-medium text-emerald-100 whitespace-nowrap">
             <a href="#qris-card-wrapper" onclick="handleMobileNavClick(event, '#qris-card-wrapper')" class="hover:text-white transition">QRIS</a>
             <a href="#background-settings-panel" data-admin-only style="display: none;" onclick="toggleBackgroundPanel(event)" class="hidden hover:text-white transition">Background</a>
             <a href="#sec-kas" onclick="handleMobileNavClick(event, '#sec-kas')" class="hover:text-white transition">Kas Masjid</a>
             <a href="#sec-jumat" onclick="handleMobileNavClick(event, '#sec-jumat')" class="hover:text-white transition">Jadwal Jumat</a>
             <a href="#sec-pengumuman" onclick="handleMobileNavClick(event, '#sec-pengumuman')" class="hover:text-white transition">Pengumuman</a>
           </nav>
-
           <button id="btn-login-jamaah" type="button" onclick="showJamaahLoginView()"
-            class="text-xs sm:text-sm bg-white text-emerald-900 hover:bg-emerald-100 px-3 py-1.5 rounded-lg font-semibold transition">
+            class="text-xs sm:text-sm bg-white text-emerald-900 hover:bg-emerald-100 px-3 py-1.5 rounded-lg font-semibold transition whitespace-nowrap">
             Login Jama'ah
           </button>
           <button id="btn-logout" type="button" onclick="logout()"
-            class="text-xs sm:text-sm bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 px-3 py-1.5 rounded-lg font-medium transition">
+            class="text-xs sm:text-sm bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">
             Keluar / Ganti Akun
           </button>
         </div>
@@ -198,6 +197,16 @@
 
     <!-- Konten Utama Beranda -->
     <main class="max-w-7xl w-full mx-auto px-3 sm:px-4 pt-3 sm:pt-5 pb-24 md:pb-14 flex-1">
+      <!-- Banner opsional untuk pengunjung/jamaah di HP portrait -->
+      <div id="landscape-hint-banner"
+        class="hidden md:hidden mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 flex items-center justify-between gap-2 text-xs text-emerald-950">
+        <span>Ingin tampilan papan TV? Putar HP ke <strong>landscape</strong>.</span>
+        <button type="button" onclick="dismissLandscapeHint()"
+          class="shrink-0 rounded-lg bg-emerald-700 px-2.5 py-1 font-semibold text-white">
+          Tutup
+        </button>
+      </div>
+
       <div id="tv-main-layout" class="space-y-4 lg:space-y-0">
 
         <!-- KOLOM KIRI: JADWAL SHOLAT & LOKASI -->
@@ -298,7 +307,7 @@
         <!-- KOLOM KANAN: QRIS, KAS, JUMAT, PENGUMUMAN -->
         <div id="tv-right-column" class="space-y-4 sm:space-y-6">
 
-          <!-- Kartu QRIS Infaq -->
+                    <!-- Kartu QRIS Infaq -->
           <div id="qris-card-wrapper">
             <div class="bg-white text-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center shadow-sm border border-slate-200">
               <img id="qris-image" src="Qris DKM.jpg" alt="Kode QRIS Infaq Masjid"
@@ -496,7 +505,7 @@
       </div>
 
       <!-- Pesan Takmir Berjalan -->
-      <div id="pesan-takmir-ticker" style="display: none;" class="hidden fixed bottom-9 inset-x-0 z-30 bg-emerald-950/95 text-white border-t border-emerald-700/70 shadow-lg backdrop-blur-sm">
+      <div id="pesan-takmir-ticker" style="display: none;" class="hidden fixed inset-x-0 z-30 bg-emerald-950/95 text-white border-t border-emerald-700/70 shadow-lg backdrop-blur-sm">
         <div class="max-w-7xl mx-auto px-3 py-2 flex items-center gap-3">
           <span class="shrink-0 text-[11px] sm:text-xs font-bold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">
             🤲 Pesan Takmir
